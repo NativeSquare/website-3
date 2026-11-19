@@ -749,7 +749,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; }
 /* ============ Outil interne : booker ============ */
 .bk-main{margin-top:-56px;padding-top:56px;background:var(--bg);min-height:100vh}
 .bk-wrap{max-width:1400px;margin:0 auto;padding:40px 32px 80px;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:start}
-.bk-col{display:flex;flex-direction:column;gap:18px}
+.bk-col{display:flex;flex-direction:column;gap:18px;min-width:0}
 .bk-col h1{font-size:34px;line-height:1.1;letter-spacing:-.025em}
 
 .bk-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -774,7 +774,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; }
 .bk-apercu article{background:#fff;border:1px solid var(--gray-90);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-tile)}
 .bk-apercu h4{margin:0 0 8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-50);font-weight:500}
 .bk-objet{margin:0 0 6px;font-weight:500;font-size:14.5px;letter-spacing:-.015em}
-.bk-apercu pre{margin:0;white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.45;color:var(--gray-20)}
+.bk-apercu pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.45;color:var(--gray-20)}
 .bk-courriel{padding-bottom:10px}
 .bk-mail{display:block;width:100%;border:0;border-radius:10px;background:#FAFAFA}
 .bk-texte{margin-top:8px}

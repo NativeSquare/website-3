@@ -10,7 +10,9 @@
 
 import type * as alarme from "../alarme.js";
 import type * as appels from "../appels.js";
+import type * as cadence from "../cadence.js";
 import type * as calendly from "../calendly.js";
+import type * as crons from "../crons.js";
 import type * as envoi from "../envoi.js";
 import type * as ghl from "../ghl.js";
 import type * as http from "../http.js";
@@ -33,7 +35,9 @@ import type {
 declare const fullApi: ApiFromModules<{
   alarme: typeof alarme;
   appels: typeof appels;
+  cadence: typeof cadence;
   calendly: typeof calendly;
+  crons: typeof crons;
   envoi: typeof envoi;
   ghl: typeof ghl;
   http: typeof http;
