@@ -149,6 +149,11 @@ export default defineSchema({
     /* Le texto « la setter t'appelle dans quelques secondes » est parti a cette
        heure (convex/ghl.ts) : un second passage ne le renvoie pas. */
     premierSmsLe: v.optional(v.number()),
+    /* Les taches d'appel de la setter dans GHL (convex/cadence.ts) : le jour (a
+       Paris) pour lequel elles ont ete creees et leurs identifiants, pour les
+       remplacer chaque matin et les retirer a la reservation. */
+    tachesJour: v.optional(v.string()),
+    ghlTachesIds: v.optional(v.array(v.string())),
   })
     .index("by_email", ["email"])
     .index("by_visiteId", ["visiteId"]),

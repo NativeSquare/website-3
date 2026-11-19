@@ -1,54 +1,91 @@
 /**
  * Le rythme de rappel de la setter (guide d'appel, « If he does not pick up ») et
- * ce qu'il devient sur la carte du lead dans GHL : le nom de la carte porte le
- * jour et ce qu'il y a a faire aujourd'hui, la carte passe en « Call back (week 2) »
- * au 8e jour. Pur et sans reseau (convex/cadence.ts le pose).
+ * ce qu'il devient dans GHL : chaque matin, une tache par appel a passer, sur la
+ * fiche du lead (page Tasks de GHL). Pur et sans reseau (convex/cadence.ts les
+ * cree).
  *
- *   jour 0      appeler tout de suite, deux fois d'affilee (double appel), puis texto
- *   jours 1 a 7 deux tentatives par jour : matin en double appel, apres-midi un appel
- *   jours 8 a 13 une tentative par jour, en double appel
- *   jour 14     le dernier texto, puis on arrete
- *   apres       cadence finie : a la setter ou a Alexandre de classer (Lost, ou reprise)
+ *   jour 0       l'alarme et la setter appellent tout de suite : pas de tache
+ *   jours 1 a 7  deux tentatives par jour, soit trois appels : le matin un appel et
+ *                un second tout de suite apres (double appel), l'apres-midi un appel
+ *   jours 8 a 13 une tentative par jour, en double appel : deux appels
+ *   jour 14      le dernier texto, puis on arrete
+ *   apres        la cadence est finie, plus de tache
  *
- * Le « jour » change a l'heure de debut de la setter (pas a minuit), pour que le
- * nom d'une carte ne change pas au milieu de son service.
+ * Le jour est compte en jours civils a Paris (les taches sont creees a 7 h, heure
+ * de Paris). Jamais plus de trois appels au meme lead en 24 heures.
  */
 
-/* Le jour civil (aaaa-mm-jj) d'un instant dans un fuseau, apres avoir recule de
-   `debut` heures : a 15 h pour une setter qui commence a 15 h, le jour change. */
-function jourCivil(ts: number, fuseau: string, debut: number): string {
+/* Le jour civil (aaaa-mm-jj) d'un instant dans un fuseau. */
+export function jourCivil(ts: number, fuseau: string): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: fuseau,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(ts - debut * 3600 * 1000));
+  }).format(new Date(ts));
 }
 
-export function jourDeCadence(creeLe: number, maintenant: number, fuseau: string, debut = 0): number {
-  const a = Date.parse(`${jourCivil(creeLe, fuseau, debut)}T00:00:00Z`);
-  const b = Date.parse(`${jourCivil(maintenant, fuseau, debut)}T00:00:00Z`);
+/* L'heure (0 a 23) d'un instant dans un fuseau. */
+export function heureDans(ts: number, fuseau: string): number {
+  const h = new Intl.DateTimeFormat("en-US", {
+    timeZone: fuseau,
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(new Date(ts));
+  return Number(h);
+}
+
+/* Combien de jours civils entre l'arrivee du lead et maintenant. */
+export function jourDeCadence(creeLe: number, maintenant: number, fuseau: string): number {
+  const a = Date.parse(`${jourCivil(creeLe, fuseau)}T00:00:00Z`);
+  const b = Date.parse(`${jourCivil(maintenant, fuseau)}T00:00:00Z`);
   return Math.max(0, Math.round((b - a) / 86400000));
 }
 
-export function planDuJour(jour: number): string {
-  if (jour <= 0) return "CALL NOW x2 + TEXT";
-  if (jour <= 7) return "AM x2 (double dial) + PM x1";
-  if (jour <= 13) return "x2 (double dial)";
-  if (jour === 14) return "LAST TEXT, THEN STOP";
-  return "CADENCE OVER";
+export type TacheGhl = { titre: string; corps: string };
+
+type Lead = { prenom: string; telephone: string; zone?: string; capacite?: string };
+
+/* Les taches du jour : une par appel, pour qu'on puisse les cocher une a une. */
+export function tachesDuJour(jour: number, lead: Lead): TacheGhl[] {
+  if (jour < 1 || jour > 14) return [];
+  const fiche = [
+    `${lead.prenom} | ${lead.telephone}`,
+    `Area: ${lead.zone ?? "?"} | Jobs/month: ${lead.capacite ?? "?"}`,
+    "Call between 9:00 am and 7 pm his time. Never more than 3 calls to him in 24 hours.",
+  ].join("\n");
+  const jourTexte = `D${jour}/14`;
+
+  if (jour === 14) {
+    return [
+      {
+        titre: `${jourTexte} · Send the last text, then stop calling`,
+        corps: `${fiche}\n\nHey ${lead.prenom}, this is the last time I'm going to reach out. I'm assuming you've given up on [his goal, in his words]. If that's not the case and you've just been busy, let me know.`,
+      },
+    ];
+  }
+  if (jour <= 7) {
+    return [
+      { titre: `${jourTexte} · Call (1st time)`, corps: `${fiche}\n\nMorning, his time.` },
+      {
+        titre: `${jourTexte} · Call (2nd time, right away)`,
+        corps: `${fiche}\n\nNo answer? Hang up and call again straight away (double dial).`,
+      },
+      { titre: `${jourTexte} · Call (3rd time, this afternoon)`, corps: `${fiche}\n\nAfternoon, his time. One call.` },
+    ];
+  }
+  return [
+    { titre: `${jourTexte} · Call (1st time)`, corps: fiche },
+    {
+      titre: `${jourTexte} · Call (2nd time, right away)`,
+      corps: `${fiche}\n\nNo answer? Hang up and call again straight away (double dial).`,
+    },
+  ];
 }
 
-/* Ce que la carte s'appelle pendant la cadence : « Anthony Medina | D3/14 | AM x2
-   (double dial) + PM x1 ». */
-export function nomCarte(prenom: string, nom: string | undefined, jour: number): string {
-  const base = [prenom, nom].filter(Boolean).join(" ").trim();
-  const jourTexte = jour <= 0 ? "D0" : jour <= 14 ? `D${jour}/14` : `D${jour}`;
-  return `${base} | ${jourTexte} | ${planDuJour(jour)}`;
-}
-
-/* Reconnait un nom pose par `nomCarte`, pour le remettre en nom simple quand la
-   carte quitte la cadence (reservation, Closed, Lost). */
+/* Reconnait un nom de carte pose par la premiere version (« Anthony Medina | D3/14 |
+   AM x2... »), abandonnee le 19/11/2026 : le rythme est dans les taches, pas dans
+   le nom. Sert a remettre le nom simple. */
 const SUFFIXE = /\s\|\sD\d+(?:\/14)?\s\|\s.*$/;
 
 export function estNomDeCadence(nom: string): boolean {

@@ -355,6 +355,19 @@ export const lierGhl = internalMutation({
   },
 });
 
+/* Les taches d'appel du jour sont creees, ou retirees (convex/cadence.ts). */
+export const noterTaches = internalMutation({
+  args: { leadId: v.id("leads"), ids: v.array(v.string()), jour: v.optional(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { leadId, ids, jour }) => {
+    await ctx.db.patch("leads", leadId, {
+      ghlTachesIds: ids,
+      ...(jour ? { tachesJour: jour } : {}),
+    });
+    return null;
+  },
+});
+
 /* Le premier texto est parti (convex/ghl.ts) : on garde l'heure, pour ne jamais
    l'envoyer deux fois au meme lead. */
 export const noterPremierTexto = internalMutation({

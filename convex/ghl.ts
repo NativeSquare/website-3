@@ -64,7 +64,7 @@ export function identifiants(): { jeton: string; lieu: string } | null {
 
 /* L'utilisateur HighLevel de la setter, quand elle existe : ses contacts et ses
    cartes lui sont alors assignes (son acces est limite a ce qui lui est assigne). */
-function idSetter(): string | undefined {
+export function idSetter(): string | undefined {
   const id = process.env.SETTER_GHL_USER_ID?.trim();
   return id ? id : undefined;
 }
@@ -132,6 +132,42 @@ async function ajouterNote(jeton: string, contactId: string, texte: string): Pro
   if (!reponse.ok) {
     throw new Error(`HighLevel note ${reponse.status} : ${(await reponse.text()).slice(0, 300)}`);
   }
+}
+
+/* Une tache d'appel sur la fiche du lead (page Tasks de GHL), assignee a la setter
+   quand elle existe. Rend l'identifiant de la tache. */
+export async function creerTache(
+  jeton: string,
+  contactId: string,
+  tache: { titre: string; corps: string },
+  echeance: string,
+): Promise<string> {
+  const reponse = await appeler(jeton, "POST", `/contacts/${contactId}/tasks`, {
+    title: tache.titre,
+    body: tache.corps,
+    dueDate: echeance,
+    completed: false,
+    ...(idSetter() ? { assignedTo: idSetter() } : {}),
+  });
+  const texte = await reponse.text();
+  if (!reponse.ok) throw new Error(`HighLevel tache ${reponse.status} : ${texte.slice(0, 300)}`);
+  const id = (JSON.parse(texte) as { task?: { id?: string } }).task?.id;
+  if (!id) throw new Error("HighLevel : tache sans identifiant");
+  return id;
+}
+
+/* Retire des taches (deja faites ou non). Une tache absente (deja supprimee a la
+   main) n'est pas une erreur. Rend combien ont ete retirees. */
+export async function supprimerTaches(jeton: string, contactId: string, ids: string[]): Promise<number> {
+  let retirees = 0;
+  for (const id of ids) {
+    const reponse = await appeler(jeton, "DELETE", `/contacts/${contactId}/tasks/${id}`);
+    if (reponse.ok) retirees++;
+    else if (reponse.status !== 404) {
+      throw new Error(`HighLevel tache ${reponse.status} a la suppression de ${id}`);
+    }
+  }
+  return retirees;
 }
 
 /* Met la carte du contact dans la colonne voulue du pipeline : la cree si elle
@@ -397,6 +433,11 @@ export const synchroniser = internalAction({
       );
       if (carteId !== lead.ghlOpportunityId) {
         await ctx.runMutation(internal.leads.lierOpportunite, { leadId, ghlOpportunityId: carteId });
+      }
+      /* Il a reserve : plus rien a rappeler, ses taches d'appel sont retirees. */
+      if (etape === "reserve" && lead.ghlTachesIds?.length) {
+        await supprimerTaches(acces.jeton, lead.ghlContactId, lead.ghlTachesIds);
+        await ctx.runMutation(internal.leads.noterTaches, { leadId, ids: [] });
       }
       console.log(`[ghl] carte ${carteId} -> ${NOM_ETAPE[etape]}`, leadId);
     } catch (erreur) {
