@@ -101,6 +101,64 @@ export function alexandreDort(ts: number, debut = 23, fin = 8): boolean {
   return debut > fin ? h >= debut || h < fin : h >= debut && h < fin;
 }
 
+const JOURS_ANGLAIS: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+
+/* Le jour de la semaine dans un fuseau : 1 = lundi ... 7 = dimanche. */
+function jourDeSemaine(ts: number, tz: string): number {
+  const nom = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" }).format(new Date(ts));
+  return JOURS_ANGLAIS[nom] ?? 1;
+}
+
+/* « 1-5 » ou « 1,2,3,4,5 » -> [1, 2, 3, 4, 5] (1 = lundi ... 7 = dimanche). Un
+   texte illisible rend la semaine de travail, du lundi au vendredi. */
+export function lireJours(texte: string | undefined): number[] {
+  const semaine = [1, 2, 3, 4, 5];
+  if (!texte) return semaine;
+  const jours = new Set<number>();
+  for (const morceau of texte.split(",")) {
+    const m = morceau.trim().match(/^([1-7])(?:\s*-\s*([1-7]))?$/);
+    if (!m) return semaine;
+    const de = Number(m[1]);
+    const a = m[2] ? Number(m[2]) : de;
+    for (let j = de; j <= a; j++) jours.add(j);
+  }
+  return jours.size > 0 ? [...jours].sort() : semaine;
+}
+
+/* `ts` tombe entre `debut` h et `fin` h, heure du fuseau `tz`, un des `jours`.
+   Une plage qui passe minuit (debut > fin) compte sa seconde partie dans le jour
+   ou elle a commence. */
+export function dansPlage(ts: number, tz: string, debut: number, fin: number, jours: number[]): boolean {
+  const h = parties(ts, tz).heure;
+  const traverseMinuit = debut > fin;
+  const dedans = traverseMinuit ? h >= debut || h < fin : h >= debut && h < fin;
+  if (!dedans) return false;
+  const jour = jourDeSemaine(ts, tz);
+  const jourDeDepart = traverseMinuit && h < fin ? (jour === 1 ? 7 : jour - 1) : jour;
+  return jours.includes(jourDeDepart);
+}
+
+export type ReglagesAlarme = {
+  /* null : pas de setter, l'alarme est celle d'Alexandre seule. */
+  setter: { fuseau: string; debut: number; fin: number; jours: number[] } | null;
+  alexandre: { debut: number; fin: number };
+};
+
+/* Alexandre est de garde entre `debut` h et `fin` h, heure de Paris. */
+export function alexandreDeGarde(ts: number, debut = 7, fin = 21): boolean {
+  const h = parties(ts, PARIS).heure;
+  return debut > fin ? h >= debut || h < fin : h >= debut && h < fin;
+}
+
+/* Qui doit sonner pour un lead qui arrive maintenant. Pendant les heures de la
+   setter, elle seule ; sinon Alexandre s'il est de garde ; sinon personne. */
+export function destinataireAlarme(ts: number, r: ReglagesAlarme): "setter" | "alexandre" | null {
+  if (r.setter && dansPlage(ts, r.setter.fuseau, r.setter.debut, r.setter.fin, r.setter.jours)) {
+    return "setter";
+  }
+  return alexandreDeGarde(ts, r.alexandre.debut, r.alexandre.fin) ? "alexandre" : null;
+}
+
 /* Le jour suivant (jour civil au Pacifique) a `heure` h. */
 export function lendemainPacifique(ts: number, heure: number): number {
   const demain = jourPlus(ts, PACIFIQUE, 1);
