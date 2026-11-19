@@ -651,6 +651,11 @@ export const marquerAbsent = internalMutation({
       .unique();
     if (rendezvous && !rendezvous.issue) {
       await ctx.db.patch(rendezvous._id, { issue: "absent" });
+      /* Sa carte passe en « No show » dans le pipeline HighLevel (convex/ghl.ts). */
+      await ctx.scheduler.runAfter(0, internal.leads.pousserEtape, {
+        email: rendezvous.email,
+        etape: "absent",
+      });
     }
     return null;
   },
@@ -728,7 +733,7 @@ export const relancerAbsent = internalAction({
       destinataire: string | undefined,
       envoi: () => Promise<void>,
     ) => {
-      if (journal.some((l) => l.etape === nom && l.etat === "envoye")) {
+      if (journal.some((l: { etape: string; etat: string }) => l.etape === nom && l.etat === "envoye")) {
         lignes.push(`${nom} : deja parti`);
         return;
       }

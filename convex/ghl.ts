@@ -4,6 +4,14 @@ import { internal } from "./_generated/api";
 import { ORIGINE_META } from "../src/lib/formulaire-meta";
 import { leadDeTest } from "../src/lib/relance";
 import { contactGhl, noteGhl, type ContactGhl, type LeadPourGhl } from "../src/lib/ghl-contact";
+import {
+  etapeDeReprise,
+  NOM_ETAPE,
+  PIPELINE_PAR_DEFAUT,
+  trouverColonne,
+  type EtapePipeline,
+  type PipelineGhl,
+} from "../src/lib/ghl-pipeline";
 
 /**
  * Chaque lead de Meta Ads (formulaire instantane ou landing /hvac) devient un
@@ -18,6 +26,23 @@ import { contactGhl, noteGhl, type ContactGhl, type LeadPourGhl } from "../src/l
  * Sans GHL_TOKEN et GHL_LOCATION_ID dans l'environnement Convex, l'action ne fait
  * rien et le dit dans les logs : le formulaire ne depend jamais de HighLevel. Un
  * echec est retente deux fois (1 min puis 5 min), puis laisse dans les logs.
+ *
+ * Le contact a aussi une CARTE dans le pipeline « HVAC BOOKING PIPELINE » que suit
+ * la setter (depuis le 19/11/2026) : creee dans « New Lead » a l'arrivee, deplacee
+ * vers « Booked - To nurture » a la reservation, « Call back (week 1) » a
+ * l'annulation et quand Alexandre marque l'absence (pas de colonne « No show »).
+ * « Call back (week 2) », « Closed » et « Lost » se posent a la main : une carte
+ * qui est dans Closed ou Lost, ou dont le statut est clos, n'est plus deplacee.
+ * Les colonnes sont retrouvees par leur nom (src/lib/ghl-pipeline.ts). Reglages
+ * facultatifs de l'environnement Convex :
+ *   GHL_PIPELINE_NOM        autre nom de pipeline que « HVAC BOOKING PIPELINE »
+ *   SETTER_GHL_USER_ID      identifiant HighLevel de la setter : ses nouveaux
+ *                           contacts et cartes lui sont assignes (son acces est
+ *                           limite aux donnees qui lui sont assignees)
+ * A la main :
+ *   npx convex run ghl:testerPipeline                  verifie le montage sur une fiche jetable
+ *   npx convex run ghl:reprendre                       apercu des leads a mettre dans le pipeline
+ *   npx convex run ghl:reprendre '{"executer":true}'   les y met
  */
 
 const BASE = "https://services.leadconnectorhq.com";
@@ -32,10 +57,17 @@ function identifiants(): { jeton: string; lieu: string } | null {
   return jeton && lieu ? { jeton, lieu } : null;
 }
 
+/* L'utilisateur HighLevel de la setter, quand elle existe : ses contacts et ses
+   cartes lui sont alors assignes (son acces est limite a ce qui lui est assigne). */
+function idSetter(): string | undefined {
+  const id = process.env.SETTER_GHL_USER_ID?.trim();
+  return id ? id : undefined;
+}
+
 /* Un appel a HighLevel ; une limite de debit (429) est reessayee trois fois. */
 async function appeler(
   jeton: string,
-  methode: "GET" | "POST" | "DELETE",
+  methode: "GET" | "POST" | "PUT" | "DELETE",
   chemin: string,
   corps?: unknown,
 ): Promise<Response> {
@@ -65,13 +97,22 @@ async function creerOuRetrouverContact(
   lieu: string,
   contact: ContactGhl,
 ): Promise<string> {
-  let reponse = await appeler(jeton, "POST", "/contacts/upsert", { locationId: lieu, ...contact });
+  const assignation = idSetter() ? { assignedTo: idSetter() } : {};
+  let reponse = await appeler(jeton, "POST", "/contacts/upsert", {
+    locationId: lieu,
+    ...contact,
+    ...assignation,
+  });
   let texte = await reponse.text();
   if ((reponse.status === 400 || reponse.status === 422) && contact.phone && /phone/i.test(texte)) {
     console.log("[ghl] telephone refuse, la fiche est creee sans lui", texte.slice(0, 200));
     const { phone: _phone, ...sansTelephone } = contact;
     void _phone;
-    reponse = await appeler(jeton, "POST", "/contacts/upsert", { locationId: lieu, ...sansTelephone });
+    reponse = await appeler(jeton, "POST", "/contacts/upsert", {
+      locationId: lieu,
+      ...sansTelephone,
+      ...assignation,
+    });
     texte = await reponse.text();
   }
   if (!reponse.ok) throw new Error(`HighLevel contact ${reponse.status} : ${texte.slice(0, 300)}`);
@@ -85,6 +126,69 @@ async function ajouterNote(jeton: string, contactId: string, texte: string): Pro
   if (!reponse.ok) {
     throw new Error(`HighLevel note ${reponse.status} : ${(await reponse.text()).slice(0, 300)}`);
   }
+}
+
+/* Met la carte du contact dans la colonne voulue du pipeline : la cree si elle
+   n'existe pas, la deplace sinon. HighLevel retrouve la carte par contact +
+   pipeline (« upsert »), et ne touche ni au statut ni au nom. Rend l'identifiant
+   de la carte. L'assignation a la setter ne se fait qu'a la creation (`assigner`) :
+   un deplacement ulterieur ne reprend pas une carte qu'Alexandre aurait gardee pour
+   lui. Si l'identifiant de la carte est connu (`carteId`) et qu'elle est deja dans
+   une colonne finale (Closed, Lost) ou close (won, lost), on n'y touche pas : un
+   client signe qui annule un appel ne repart pas en « Call back ». */
+async function deplacerCarte(
+  jeton: string,
+  lieu: string,
+  contactId: string,
+  etape: EtapePipeline,
+  assigner: boolean,
+  carteId?: string,
+): Promise<string> {
+  const lecture = await appeler(jeton, "GET", `/opportunities/pipelines?locationId=${lieu}`);
+  const texteLecture = await lecture.text();
+  if (!lecture.ok) {
+    throw new Error(`HighLevel pipelines ${lecture.status} : ${texteLecture.slice(0, 300)}`);
+  }
+  const pipelines = (JSON.parse(texteLecture) as { pipelines?: PipelineGhl[] }).pipelines ?? [];
+  const cible = trouverColonne(
+    pipelines,
+    process.env.GHL_PIPELINE_NOM?.trim() || PIPELINE_PAR_DEFAUT,
+    etape,
+  );
+  if ("erreur" in cible) throw new Error(cible.erreur);
+
+  if (carteId) {
+    const actuelle = await appeler(jeton, "GET", `/opportunities/${carteId}`);
+    if (actuelle.ok) {
+      const corps = JSON.parse((await actuelle.text()) || "{}") as {
+        opportunity?: { pipelineStageId?: string; status?: string };
+        pipelineStageId?: string;
+        status?: string;
+      };
+      const carte = corps.opportunity ?? corps;
+      const close = carte.status === "won" || carte.status === "lost" || carte.status === "abandoned";
+      const finale = !!carte.pipelineStageId && cible.colonnesFinales.includes(carte.pipelineStageId);
+      if (close || finale) {
+        console.log(`[ghl] carte ${carteId} deja terminee (${carte.status}) : pas deplacee vers ${cible.colonneNom}`);
+        return carteId;
+      }
+    }
+  }
+
+  const reponse = await appeler(jeton, "POST", "/opportunities/upsert", {
+    pipelineId: cible.pipelineId,
+    locationId: lieu,
+    contactId,
+    pipelineStageId: cible.colonneId,
+    ...(assigner && idSetter() ? { assignedTo: idSetter() } : {}),
+  });
+  const texte = await reponse.text();
+  if (!reponse.ok) {
+    throw new Error(`HighLevel carte ${reponse.status} : ${texte.slice(0, 300)}`);
+  }
+  const id = (JSON.parse(texte) as { opportunity?: { id?: string } }).opportunity?.id;
+  if (!id) throw new Error("HighLevel : carte sans identifiant");
+  return id;
 }
 
 /* Un lead vient d'arriver : il part dans HighLevel. Pas pour le formulaire
@@ -115,6 +219,13 @@ export const pousserLead = internalAction({
       } catch (erreur) {
         console.error("[ghl] note non ajoutee", leadId, erreur);
       }
+      /* La carte dans le pipeline : un plus aussi, planifie a part pour que son
+         echec ne fasse pas repousser un contact deja la. */
+      try {
+        await ctx.scheduler.runAfter(0, internal.ghl.synchroniser, { leadId, etape: "nouveau" });
+      } catch (erreur) {
+        console.error("[ghl] carte non planifiee", leadId, erreur);
+      }
     } catch (erreur) {
       console.error(`[ghl] essai ${numeroEssai}/${ESSAIS_MAX} echoue`, leadId, erreur);
       if (numeroEssai < ESSAIS_MAX) {
@@ -125,6 +236,126 @@ export const pousserLead = internalAction({
       }
     }
     return null;
+  },
+});
+
+/* La carte du lead va dans la colonne `etape` du pipeline (voir l'en-tete). Appelee
+   a l'arrivee du lead (« nouveau »), a sa reservation, son annulation, son absence.
+   Un contact pas encore dans HighLevel ou une erreur : meme reprise que le contact
+   (1 min puis 5 min). */
+export const synchroniser = internalAction({
+  args: {
+    leadId: v.id("leads"),
+    etape: v.union(
+      v.literal("nouveau"),
+      v.literal("a_rappeler"),
+      v.literal("reserve"),
+      v.literal("absent"),
+    ),
+    essai: v.optional(v.number()),
+  },
+  returns: v.null(),
+  handler: async (ctx, { leadId, etape, essai }) => {
+    const acces = identifiants();
+    if (!acces) {
+      console.log("[ghl] GHL_TOKEN ou GHL_LOCATION_ID absent : carte non deplacee", leadId, etape);
+      return null;
+    }
+    const lead = await ctx.runQuery(internal.leads.parId, { leadId });
+    if (!lead || lead.variante === "general" || leadDeTest(lead)) return null;
+
+    const numeroEssai = essai ?? 1;
+    const reessayer = async (raison: unknown) => {
+      console.error(`[ghl] carte « ${NOM_ETAPE[etape]} » : essai ${numeroEssai}/${ESSAIS_MAX} echoue`, leadId, raison);
+      if (numeroEssai < ESSAIS_MAX) {
+        await ctx.scheduler.runAfter(ATTENTES_MS[numeroEssai - 1], internal.ghl.synchroniser, {
+          leadId,
+          etape,
+          essai: numeroEssai + 1,
+        });
+      }
+    };
+
+    /* Une reservation tombee quelques secondes apres le formulaire peut devancer
+       le contact : on reessaie. */
+    if (!lead.ghlContactId) {
+      await reessayer("contact pas encore dans HighLevel");
+      return null;
+    }
+
+    try {
+      if (etape === "nouveau") {
+        if (lead.ghlOpportunityId) return null;
+        /* Le meme prospect a deja une carte (second formulaire) : on la garde ou
+           elle est, sans la ramener en « New Lead ». */
+        const existante = await ctx.runQuery(internal.leads.autreOpportunite, { leadId });
+        if (existante) {
+          await ctx.runMutation(internal.leads.lierOpportunite, { leadId, ghlOpportunityId: existante });
+          return null;
+        }
+      }
+      const carteId = await deplacerCarte(
+        acces.jeton,
+        acces.lieu,
+        lead.ghlContactId,
+        etape,
+        etape === "nouveau",
+        lead.ghlOpportunityId,
+      );
+      if (carteId !== lead.ghlOpportunityId) {
+        await ctx.runMutation(internal.leads.lierOpportunite, { leadId, ghlOpportunityId: carteId });
+      }
+      console.log(`[ghl] carte ${carteId} -> ${NOM_ETAPE[etape]}`, leadId);
+    } catch (erreur) {
+      await reessayer(erreur);
+    }
+    return null;
+  },
+});
+
+/* Au demarrage : met dans le pipeline les leads qui ont deja une fiche HighLevel
+   mais pas de carte. Sans `executer`, ne fait que dire ce qu'elle ferait. Un lead
+   reserve va dans « Booked », un absent dans « No show », les autres dans
+   « Call back » (pas « New Lead » : personne n'attend un appel dans les 5 minutes).
+   `exclure` : e-mails ou identifiants de contact HighLevel a laisser de cote. */
+export const reprendre = internalAction({
+  args: { executer: v.optional(v.boolean()), exclure: v.optional(v.array(v.string())) },
+  returns: v.string(),
+  handler: async (ctx, { executer, exclure }): Promise<string> => {
+    const acces = identifiants();
+    if (!acces) return "echec : GHL_TOKEN ou GHL_LOCATION_ID absent de l'environnement Convex";
+    const leads = await ctx.runQuery(internal.leads.pourReprise, {});
+    const ecartes = new Set((exclure ?? []).map((x) => x.trim().toLowerCase()));
+
+    const lignes: string[] = [];
+    let faits = 0;
+    let echecs = 0;
+    for (const lead of leads) {
+      const nom = `${lead.prenom} ${lead.nom ?? ""}`.trim();
+      const jour = new Date(lead.creeLe).toISOString().slice(0, 10);
+      if (ecartes.has(lead.email) || ecartes.has(lead.ghlContactId.toLowerCase())) {
+        lignes.push(`${nom} <${lead.email}> (${jour}) : laisse de cote`);
+        continue;
+      }
+      const etape = etapeDeReprise(lead);
+      if (!executer) {
+        lignes.push(`${nom} <${lead.email}> (${jour}, ${lead.statut}${lead.absent ? ", absent" : ""}) -> ${NOM_ETAPE[etape]}`);
+        continue;
+      }
+      try {
+        const carteId = await deplacerCarte(acces.jeton, acces.lieu, lead.ghlContactId, etape, true);
+        await ctx.runMutation(internal.leads.lierOpportunite, { leadId: lead.leadId, ghlOpportunityId: carteId });
+        lignes.push(`${nom} <${lead.email}> -> ${NOM_ETAPE[etape]} (carte ${carteId})`);
+        faits++;
+      } catch (erreur) {
+        echecs++;
+        lignes.push(`${nom} <${lead.email}> : ECHEC ${erreur instanceof Error ? erreur.message : String(erreur)}`);
+      }
+    }
+    const entete: string = executer
+      ? `${faits} cartes creees, ${echecs} echecs, sur ${leads.length} leads.`
+      : `Apercu : ${leads.length} leads sans carte. Rien n'a ete fait (ajouter {"executer":true}).`;
+    return [entete, ...lignes].join("\n");
   },
 });
 
@@ -168,5 +399,81 @@ export const tester = internalAction({
     }
     const suppression = await appeler(acces.jeton, "DELETE", `/contacts/${contactId}`);
     return `${resume}. ${suppression.ok ? "Fiche de test supprimee." : `Suppression refusee (${suppression.status}).`}`;
+  },
+});
+
+/* Verifie le montage du pipeline de bout en bout, sans lead : cree une fiche
+   jetable (sans telephone ni tag, donc aucun workflow ne part), fait passer sa
+   carte par les quatre colonnes en relisant HighLevel a chaque pas, puis supprime
+   la carte et la fiche.   npx convex run ghl:testerPipeline */
+export const testerPipeline = internalAction({
+  args: {},
+  returns: v.string(),
+  handler: async () => {
+    const acces = identifiants();
+    if (!acces) return "echec : GHL_TOKEN ou GHL_LOCATION_ID absent de l'environnement Convex";
+    const lignes: string[] = [];
+
+    const creation = await appeler(acces.jeton, "POST", "/contacts/upsert", {
+      locationId: acces.lieu,
+      firstName: "Zz-Test",
+      lastName: "PipelineTest",
+      email: EMAIL_TEST,
+      source: "test",
+    });
+    const texteCreation = await creation.text();
+    const contactId = (JSON.parse(texteCreation || "{}") as { contact?: { id?: string } }).contact?.id;
+    if (!creation.ok || !contactId) return `echec : fiche de test refusee (${creation.status}) ${texteCreation.slice(0, 200)}`;
+    lignes.push(`fiche de test ${contactId}`);
+
+    let carteId: string | undefined;
+    try {
+      const lecture = await appeler(acces.jeton, "GET", `/opportunities/pipelines?locationId=${acces.lieu}`);
+      const pipelines = (JSON.parse(await lecture.text()) as { pipelines?: PipelineGhl[] }).pipelines ?? [];
+      for (const etape of ["nouveau", "reserve", "a_rappeler", "absent"] as const) {
+        const cible = trouverColonne(pipelines, process.env.GHL_PIPELINE_NOM?.trim() || PIPELINE_PAR_DEFAUT, etape);
+        if ("erreur" in cible) {
+          lignes.push(`ECHEC ${etape} : ${cible.erreur}`);
+          break;
+        }
+        const id = await deplacerCarte(acces.jeton, acces.lieu, contactId, etape, false, carteId);
+        if (carteId && id !== carteId) lignes.push(`ECHEC ${etape} : une seconde carte a ete creee (${id}) au lieu de deplacer ${carteId}`);
+        carteId = id;
+        const relue = await appeler(acces.jeton, "GET", `/opportunities/${id}`);
+        const corps = JSON.parse((await relue.text()) || "{}") as { opportunity?: { pipelineStageId?: string }; pipelineStageId?: string };
+        const colonne = (corps.opportunity ?? corps).pipelineStageId;
+        lignes.push(
+          colonne === cible.colonneId
+            ? `OK ${etape} : la carte est dans « ${cible.colonneNom} »`
+            : `ECHEC ${etape} : colonne relue ${colonne} au lieu de ${cible.colonneId}`,
+        );
+      }
+      /* Le garde-fou : une carte posee a la main dans une colonne finale ne bouge plus. */
+      const cibleReserve = trouverColonne(pipelines, process.env.GHL_PIPELINE_NOM?.trim() || PIPELINE_PAR_DEFAUT, "reserve");
+      if (carteId && !("erreur" in cibleReserve) && cibleReserve.colonnesFinales[0]) {
+        const finale = cibleReserve.colonnesFinales[0];
+        const pose = await appeler(acces.jeton, "PUT", `/opportunities/${carteId}`, { pipelineStageId: finale });
+        await deplacerCarte(acces.jeton, acces.lieu, contactId, "reserve", false, carteId);
+        const relue = await appeler(acces.jeton, "GET", `/opportunities/${carteId}`);
+        const corps = JSON.parse((await relue.text()) || "{}") as { opportunity?: { pipelineStageId?: string }; pipelineStageId?: string };
+        lignes.push(
+          pose.ok && (corps.opportunity ?? corps).pipelineStageId === finale
+            ? "OK garde-fou : une carte dans une colonne finale n'a pas bouge"
+            : `ECHEC garde-fou : colonne relue ${(corps.opportunity ?? corps).pipelineStageId}, attendue ${finale}`,
+        );
+      } else {
+        lignes.push("garde-fou non teste : pas de colonne finale (Closed, Lost) dans le pipeline");
+      }
+    } catch (erreur) {
+      lignes.push(`ECHEC ${erreur instanceof Error ? erreur.message : String(erreur)}`);
+    } finally {
+      if (carteId) {
+        const suppressionCarte = await appeler(acces.jeton, "DELETE", `/opportunities/${carteId}`);
+        lignes.push(`carte de test ${suppressionCarte.ok ? "supprimee" : `NON supprimee (${suppressionCarte.status})`}`);
+      }
+      const suppression = await appeler(acces.jeton, "DELETE", `/contacts/${contactId}`);
+      lignes.push(`fiche de test ${suppression.ok ? "supprimee" : `NON supprimee (${suppression.status})`}`);
+    }
+    return lignes.join("\n");
   },
 });

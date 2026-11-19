@@ -138,6 +138,16 @@ http.route({
       }
     }
 
+    /* Un rendez-vous annule renvoie la carte du lead en « Call back » : il y a un
+       appel de plus a faire. Un echec ici ne doit pas faire rejouer le webhook. */
+    if (evenement.triggerEvent === "BOOKING_CANCELLED") {
+      try {
+        await ctx.runMutation(internal.leads.pousserEtape, { email: invite?.email, etape: "a_rappeler" });
+      } catch (erreur) {
+        console.error("[ghl] carte non deplacee a l'annulation", erreur);
+      }
+    }
+
     /* Le role et le chiffre d'affaires du lead partent avec le Schedule. */
     let roleLead: string | undefined;
     let chiffreAffairesLead: string | undefined;
@@ -157,6 +167,10 @@ http.route({
         roleLead = lead?.role;
         chiffreAffairesLead = lead?.chiffreAffaires;
         horsFormulaire = lead === null;
+        /* Sa carte passe en « Booked » dans le pipeline HighLevel (convex/ghl.ts). */
+        if (lead) {
+          await ctx.runMutation(internal.leads.pousserEtape, { email: invite?.email, etape: "reserve" });
+        }
         /* Les reservations du tunnel de la landing recoivent la sequence
            (e-mails, depuis Resend) toute seule, y compris apres un
            deplacement. Celles qui ne viennent pas du formulaire (appels a
@@ -260,6 +274,12 @@ http.route({
       /* Une annulation qui fait partie d'un report : l'alerte vient avec la
          nouvelle reservation. */
       if (!invite.reprogrammation) {
+        /* La carte du lead repasse en « Call back » dans HighLevel. */
+        try {
+          await ctx.runMutation(internal.leads.pousserEtape, { email: invite.email, etape: "a_rappeler" });
+        } catch (erreur) {
+          console.error("[ghl] carte non deplacee a l'annulation", erreur);
+        }
         await ctx.scheduler.runAfter(0, internal.notifications.reservationCalendly, {
           moment: "annule",
           nom: invite.nomComplet,
@@ -306,6 +326,13 @@ http.route({
       } catch (erreur) {
         console.error("[calendly] sequence non posee", erreur);
       }
+    }
+
+    /* La carte du lead passe en « Booked » dans HighLevel (convex/ghl.ts). */
+    try {
+      await ctx.runMutation(internal.leads.pousserEtape, { email: invite.email, etape: "reserve" });
+    } catch (erreur) {
+      console.error("[ghl] carte non deplacee a la reservation", erreur);
     }
 
     await ctx.scheduler.runAfter(0, internal.notifications.reservationCalendly, {

@@ -142,6 +142,10 @@ export default defineSchema({
     /* Le contact HighLevel cree a l'arrivee du lead (convex/ghl.ts). Absent des
        leads d'avant le 06/11/2026 et du formulaire general. */
     ghlContactId: v.optional(v.string()),
+    /* La carte du lead dans le pipeline HighLevel que suit la setter (depuis le
+       19/11/2026, convex/ghl.ts). Sert a ne pas ramener en « New Lead » une carte
+       deja avancee quand le meme prospect remplit un second formulaire. */
+    ghlOpportunityId: v.optional(v.string()),
   })
     .index("by_email", ["email"])
     .index("by_visiteId", ["visiteId"]),

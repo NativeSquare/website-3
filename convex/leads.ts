@@ -1,9 +1,10 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery, mutation } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { idEvenementLead } from "../src/lib/lead-meta";
 import { ORIGINE_META } from "../src/lib/formulaire-meta";
-import { delaiVerification } from "../src/lib/relance";
+import { delaiVerification, leadDeTest } from "../src/lib/relance";
 
 /* Combien de temps apres le formulaire on regarde s'il a reserve : 1 min 30 quand
    Alexandre dort et que RELANCE_AUTO vaut 1 (le premier message part alors), 5 min
@@ -354,10 +355,165 @@ export const lierGhl = internalMutation({
   },
 });
 
+/* La carte du lead dans le pipeline HighLevel, une fois creee (convex/ghl.ts). */
+export const lierOpportunite = internalMutation({
+  args: { leadId: v.id("leads"), ghlOpportunityId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { leadId, ghlOpportunityId }) => {
+    await ctx.db.patch("leads", leadId, { ghlOpportunityId });
+    return null;
+  },
+});
+
+/* Une carte qui existe deja pour la meme personne (autre ligne de lead, meme
+   e-mail) : un second formulaire ne doit pas la ramener en « New Lead ». */
+export const autreOpportunite = internalQuery({
+  args: { leadId: v.id("leads") },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { leadId }) => {
+    const lead = await ctx.db.get("leads", leadId);
+    if (!lead) return null;
+    const memes = await ctx.db
+      .query("leads")
+      .withIndex("by_email", (q) => q.eq("email", lead.email))
+      .take(20);
+    const autre = memes.find((l) => l._id !== leadId && l.ghlOpportunityId);
+    return autre?.ghlOpportunityId ?? null;
+  },
+});
+
+/* Le lead le plus recent d'un e-mail, avec le meme repli sur l'adresse sans
+   alias (« jean+rdv@gmail.com » est « jean@gmail.com ») que la reservation. */
+async function leadParEmail(ctx: QueryCtx, courriel: string | undefined) {
+  const email = courriel?.trim().toLowerCase();
+  if (!email) return null;
+  const trouve = await ctx.db
+    .query("leads")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .order("desc")
+    .first();
+  if (trouve) return trouve;
+  const sansAlias = email.replace(/\+[^@]*@/, "@");
+  if (sansAlias === email) return null;
+  return await ctx.db
+    .query("leads")
+    .withIndex("by_email", (q) => q.eq("email", sansAlias))
+    .order("desc")
+    .first();
+}
+
+/* Un evenement deplace la carte du lead dans le pipeline HighLevel : reservation,
+   annulation, absence. Ne fait rien pour un e-mail sans lead (appel a froid,
+   reservation directe) ni pour le formulaire general. Planifie l'envoi a
+   HighLevel pour ne jamais retarder ni faire echouer l'appelant. */
+export const pousserEtape = internalMutation({
+  args: {
+    email: v.optional(v.string()),
+    etape: v.union(
+      v.literal("nouveau"),
+      v.literal("a_rappeler"),
+      v.literal("reserve"),
+      v.literal("absent"),
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, { email, etape }) => {
+    const lead = await leadParEmail(ctx, email);
+    if (!lead || lead.variante === "general") return null;
+    await ctx.scheduler.runAfter(0, internal.ghl.synchroniser, { leadId: lead._id, etape });
+    return null;
+  },
+});
+
+/* Les leads a reprendre dans le pipeline (convex/ghl.ts, `reprendre`) : ceux qui
+   ont une fiche HighLevel et pas encore de carte, une seule ligne par contact
+   (la plus recente), sans les fiches de test ni le formulaire general. */
+export const pourReprise = internalQuery({
+  args: {},
+  returns: v.array(
+    v.object({
+      leadId: v.id("leads"),
+      prenom: v.string(),
+      nom: v.optional(v.string()),
+      email: v.string(),
+      statut: v.union(v.literal("partiel"), v.literal("complet"), v.literal("reserve")),
+      absent: v.boolean(),
+      ghlContactId: v.string(),
+      creeLe: v.number(),
+    }),
+  ),
+  handler: async (ctx) => {
+    const tous = await ctx.db.query("leads").order("desc").take(1000);
+    const vus = new Set<string>();
+    const retenus: Array<{
+      leadId: Id<"leads">;
+      prenom: string;
+      nom?: string;
+      email: string;
+      statut: "partiel" | "complet" | "reserve";
+      absent: boolean;
+      ghlContactId: string;
+      creeLe: number;
+    }> = [];
+    for (const lead of tous) {
+      if (!lead.ghlContactId || vus.has(lead.ghlContactId)) continue;
+      vus.add(lead.ghlContactId);
+      if (lead.ghlOpportunityId || lead.variante === "general" || leadDeTest(lead)) continue;
+      let absent = false;
+      if (lead.calUid) {
+        const rdv = await ctx.db
+          .query("rendezvous")
+          .withIndex("by_calUid", (q) => q.eq("calUid", lead.calUid!))
+          .unique();
+        absent = rdv?.issue === "absent";
+      }
+      retenus.push({
+        leadId: lead._id,
+        prenom: lead.prenom,
+        ...(lead.nom ? { nom: lead.nom } : {}),
+        email: lead.email,
+        statut: lead.statut,
+        absent,
+        ghlContactId: lead.ghlContactId,
+        creeLe: lead._creationTime,
+      });
+    }
+    return retenus;
+  },
+});
+
 /* Pour les actions (Meta, Slack), qui n'ont pas acces a la base. */
 export const parId = internalQuery({
   args: { leadId: v.id("leads") },
   handler: async (ctx, { leadId }) => {
     return await ctx.db.get("leads", leadId);
+  },
+});
+
+/* Nettoyage d'une fiche creee pour un test de bout en bout : ne supprime que le
+   lead dont le prenom commence par « Zz- » et l'e-mail finit par @nativesquare.ai,
+   avec sa relance. A la main : npx convex run leads:supprimerFicheDeTest '{"email":"..."}' */
+export const supprimerFicheDeTest = internalMutation({
+  args: { email: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { email }) => {
+    const adresse = email.trim().toLowerCase();
+    if (!adresse.endsWith("@nativesquare.ai")) return "refuse : seule une adresse @nativesquare.ai peut etre supprimee ici";
+    const fiches = await ctx.db
+      .query("leads")
+      .withIndex("by_email", (q) => q.eq("email", adresse))
+      .take(20);
+    let supprimes = 0;
+    for (const lead of fiches) {
+      if (!lead.prenom.startsWith("Zz-")) continue;
+      const relances = await ctx.db
+        .query("relances")
+        .withIndex("by_leadId", (q) => q.eq("leadId", lead._id))
+        .take(5);
+      for (const r of relances) await ctx.db.delete(r._id);
+      await ctx.db.delete(lead._id);
+      supprimes++;
+    }
+    return `${supprimes} fiche(s) supprimee(s)`;
   },
 });
