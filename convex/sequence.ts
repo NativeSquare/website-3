@@ -327,16 +327,6 @@ export const demarrer = mutation({
       throw new Error("secret invalide");
     }
 
-    /* Un lead du formulaire n'est texte que s'il a coche la case d'accord aux SMS :
-       la reservation prise a sa place ne la remplace pas. Une personne sans fiche
-       (appel a froid) est texte si on a son numero, comme avant. */
-    const lead = await ctx.db
-      .query("leads")
-      .withIndex("by_email", (q) => q.eq("email", args.email.trim().toLowerCase()))
-      .order("desc")
-      .first();
-    const avecSms = lead ? lead.consentSms === true : true;
-
     /* Le secret ne va pas en base : on recopie champ par champ. */
     return await planifier(
       ctx,
@@ -352,7 +342,7 @@ export const demarrer = mutation({
         debut: args.debut,
         lienVisio: args.lienVisio,
       },
-      avecSms,
+      true,
       undefined,
       /* Pris au telephone, pendant l'appel : confirme d'emblee. */
       true,
