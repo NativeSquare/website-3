@@ -1,8 +1,11 @@
 import { v } from "convex/values";
-import { internalAction } from "./_generated/server";
+import { internalAction, type ActionCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { ORIGINE_META } from "../src/lib/formulaire-meta";
-import { leadDeTest } from "../src/lib/relance";
+import { leadDeTest, telephoneUS } from "../src/lib/relance";
+import { premierTexto } from "../src/lib/premier-texto";
+import { envoyerSmsGhl } from "./envoi";
 import { contactGhl, noteGhl, type ContactGhl, type LeadPourGhl } from "../src/lib/ghl-contact";
 import {
   etapeDeReprise,
@@ -50,6 +53,8 @@ const VERSION = "2021-07-28";
 const ESSAIS_MAX = 3;
 /* Attente avant le 2e puis le 3e essai. */
 const ATTENTES_MS = [60 * 1000, 5 * 60 * 1000];
+/* Le premier texto presse : on le retente vite (15 s, puis 1 min). */
+const ATTENTES_SMS_MS = [15 * 1000, 60 * 1000];
 
 function identifiants(): { jeton: string; lieu: string } | null {
   const jeton = process.env.GHL_TOKEN;
@@ -70,13 +75,14 @@ async function appeler(
   methode: "GET" | "POST" | "PUT" | "DELETE",
   chemin: string,
   corps?: unknown,
+  version: string = VERSION,
 ): Promise<Response> {
   for (let essai = 0; ; essai++) {
     const reponse = await fetch(BASE + chemin, {
       method: methode,
       headers: {
         Authorization: `Bearer ${jeton}`,
-        Version: VERSION,
+        Version: version,
         Accept: "application/json",
         ...(corps === undefined ? {} : { "Content-Type": "application/json" }),
       },
@@ -191,6 +197,39 @@ async function deplacerCarte(
   return id;
 }
 
+/* Le texto « la setter t'appelle dans quelques secondes » (src/lib/premier-texto.ts),
+   envoye du numero de texto de HighLevel au contact deja cree. Rend ce qu'il a fait,
+   pour les journaux. Il part quoi qu'il arrive ensuite (reservation ou non, heure
+   du jour), a deux conditions : l'accord aux SMS donne dans le formulaire
+   (`consentSms`, la case « confirmation, rappels et preparation de l'appel ») et un
+   numero americain lisible. Jamais deux fois pour le meme lead. */
+async function envoyerPremierTexto(
+  ctx: ActionCtx,
+  jeton: string,
+  lead: Doc<"leads">,
+  contactId: string,
+): Promise<string> {
+  if (lead.premierSmsLe) return "deja envoye";
+  if (lead.consentSms !== true) return "pas envoye : pas d'accord aux SMS dans le formulaire";
+  const numero = telephoneUS(lead.telephone);
+  if (!numero) return "pas envoye : numero absent ou pas americain";
+  const depuis = process.env.GHL_NUMERO_SMS;
+  if (!depuis) return "pas envoye : GHL_NUMERO_SMS absent";
+
+  const reponse = await appeler(
+    jeton,
+    "POST",
+    "/conversations/messages",
+    { type: "SMS", contactId, message: premierTexto(lead.prenom), fromNumber: depuis },
+    "2021-04-15",
+  );
+  if (!reponse.ok) {
+    throw new Error(`HighLevel texto ${reponse.status} : ${(await reponse.text()).slice(0, 300)}`);
+  }
+  await ctx.runMutation(internal.leads.noterPremierTexto, { leadId: lead._id });
+  return "envoye";
+}
+
 /* Un lead vient d'arriver : il part dans HighLevel. Pas pour le formulaire
    general (visiteurs qui ne viennent pas d'une pub), ni pour les fiches de test. */
 export const pousserLead = internalAction({
@@ -212,6 +251,16 @@ export const pousserLead = internalAction({
       const contactId = await creerOuRetrouverContact(acces.jeton, acces.lieu, contactGhl(lead));
       await ctx.runMutation(internal.leads.lierGhl, { leadId, ghlContactId: contactId });
       console.log("[ghl] lead pousse", leadId, contactId);
+      /* Le texto d'abord, avant la note et la carte : c'est lui qui est presse.
+         S'il echoue, il est retente a part (1 min et 5 min plus tard), sans
+         repousser le contact. */
+      try {
+        const resultat = await envoyerPremierTexto(ctx, acces.jeton, lead, contactId);
+        console.log("[ghl] premier texto", leadId, resultat);
+      } catch (erreur) {
+        console.error("[ghl] premier texto echoue, nouvel essai prevu", leadId, erreur);
+        await ctx.scheduler.runAfter(ATTENTES_SMS_MS[0], internal.ghl.reprendrePremierTexto, { leadId, essai: 2 });
+      }
       /* La note est un plus : si elle echoue, le contact est deja la et ne doit
          pas etre repousse. */
       try {
@@ -236,6 +285,50 @@ export const pousserLead = internalAction({
       }
     }
     return null;
+  },
+});
+
+/* Nouvel essai du premier texto quand le premier envoi a echoue (HighLevel qui
+   repond mal, contact pas encore la). Trois essais en tout, puis les journaux. */
+export const reprendrePremierTexto = internalAction({
+  args: { leadId: v.id("leads"), essai: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { leadId, essai }): Promise<null> => {
+    const acces = identifiants();
+    if (!acces) return null;
+    const lead = await ctx.runQuery(internal.leads.parId, { leadId });
+    if (!lead || lead.variante === "general" || leadDeTest(lead) || lead.premierSmsLe) return null;
+    const numeroEssai = essai ?? 2;
+    try {
+      if (!lead.ghlContactId) throw new Error("contact pas encore dans HighLevel");
+      const resultat = await envoyerPremierTexto(ctx, acces.jeton, lead, lead.ghlContactId);
+      console.log(`[ghl] premier texto (essai ${numeroEssai})`, leadId, resultat);
+    } catch (erreur) {
+      console.error(`[ghl] premier texto : essai ${numeroEssai}/3 echoue`, leadId, erreur);
+      if (numeroEssai < 3) {
+        await ctx.scheduler.runAfter(ATTENTES_SMS_MS[1], internal.ghl.reprendrePremierTexto, {
+          leadId,
+          essai: numeroEssai + 1,
+        });
+      }
+    }
+    return null;
+  },
+});
+
+/* Pour voir le texto sur un vrai telephone, sans lead :
+     npx convex run ghl:testerPremierTexto '{"telephone":"+1XXXXXXXXXX","prenom":"Alex"}'
+   Envoye du numero de texto de HighLevel, comme le vrai. Cree la fiche du numero
+   dans HighLevel si elle n'existe pas. */
+export const testerPremierTexto = internalAction({
+  args: { telephone: v.string(), prenom: v.optional(v.string()) },
+  returns: v.string(),
+  handler: async (_ctx, { telephone, prenom }): Promise<string> => {
+    const numero = telephoneUS(telephone);
+    if (!numero) return "numero americain illisible";
+    const texte = premierTexto(prenom ?? "there");
+    await envoyerSmsGhl(numero, texte);
+    return `envoye a ${numero} : ${texte}`;
   },
 });
 

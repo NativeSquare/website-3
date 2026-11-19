@@ -355,6 +355,17 @@ export const lierGhl = internalMutation({
   },
 });
 
+/* Le premier texto est parti (convex/ghl.ts) : on garde l'heure, pour ne jamais
+   l'envoyer deux fois au meme lead. */
+export const noterPremierTexto = internalMutation({
+  args: { leadId: v.id("leads") },
+  returns: v.null(),
+  handler: async (ctx, { leadId }) => {
+    await ctx.db.patch("leads", leadId, { premierSmsLe: Date.now() });
+    return null;
+  },
+});
+
 /* La carte du lead dans le pipeline HighLevel, une fois creee (convex/ghl.ts). */
 export const lierOpportunite = internalMutation({
   args: { leadId: v.id("leads"), ghlOpportunityId: v.string() },

@@ -146,6 +146,9 @@ export default defineSchema({
        19/11/2026, convex/ghl.ts). Sert a ne pas ramener en « New Lead » une carte
        deja avancee quand le meme prospect remplit un second formulaire. */
     ghlOpportunityId: v.optional(v.string()),
+    /* Le texto « la setter t'appelle dans quelques secondes » est parti a cette
+       heure (convex/ghl.ts) : un second passage ne le renvoie pas. */
+    premierSmsLe: v.optional(v.number()),
   })
     .index("by_email", ["email"])
     .index("by_visiteId", ["visiteId"]),
