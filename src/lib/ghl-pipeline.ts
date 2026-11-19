@@ -9,6 +9,7 @@
  *
  *   nouveau     : le lead vient d'arriver, personne ne l'a encore appele
  *   a_rappeler  : a rappeler (pas joint, rendez-vous annule)
+ *   a_rappeler_2: la deuxieme semaine du rythme de rappel (convex/cadence.ts)
  *   reserve     : un appel de consultation est pris
  *   absent      : il n'etait pas la a son rendez-vous. Pas de colonne « No show »
  *                 depuis le 19/11/2026 : la carte retourne dans « Call back
@@ -17,12 +18,13 @@
  * Les colonnes « Closed » et « Lost » sont posees a la main (la setter ou
  * Alexandre) : une carte qui s'y trouve n'est plus jamais deplacee par le systeme.
  */
-export type EtapePipeline = "nouveau" | "a_rappeler" | "reserve" | "absent";
+export type EtapePipeline = "nouveau" | "a_rappeler" | "a_rappeler_2" | "reserve" | "absent";
 
 /* Les noms acceptes pour chaque etape (sans casse ni espaces en double). */
 export const NOMS_COLONNE: Record<EtapePipeline, string[]> = {
   nouveau: ["New Lead"],
   a_rappeler: ["Call back (week 1)", "Call back"],
+  a_rappeler_2: ["Call back (week 2)"],
   reserve: ["Booked - To nurture", "Booked"],
   absent: ["No show", "No-show", "Call back (week 1)", "Call back"],
 };
@@ -31,6 +33,7 @@ export const NOMS_COLONNE: Record<EtapePipeline, string[]> = {
 export const NOM_ETAPE: Record<EtapePipeline, string> = {
   nouveau: NOMS_COLONNE.nouveau[0],
   a_rappeler: NOMS_COLONNE.a_rappeler[0],
+  a_rappeler_2: NOMS_COLONNE.a_rappeler_2[0],
   reserve: NOMS_COLONNE.reserve[0],
   absent: NOMS_COLONNE.absent[0],
 };

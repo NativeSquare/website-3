@@ -56,7 +56,7 @@ const ATTENTES_MS = [60 * 1000, 5 * 60 * 1000];
 /* Le premier texto presse : on le retente vite (15 s, puis 1 min). */
 const ATTENTES_SMS_MS = [15 * 1000, 60 * 1000];
 
-function identifiants(): { jeton: string; lieu: string } | null {
+export function identifiants(): { jeton: string; lieu: string } | null {
   const jeton = process.env.GHL_TOKEN;
   const lieu = process.env.GHL_LOCATION_ID;
   return jeton && lieu ? { jeton, lieu } : null;
@@ -70,7 +70,7 @@ function idSetter(): string | undefined {
 }
 
 /* Un appel a HighLevel ; une limite de debit (429) est reessayee trois fois. */
-async function appeler(
+export async function appeler(
   jeton: string,
   methode: "GET" | "POST" | "PUT" | "DELETE",
   chemin: string,
