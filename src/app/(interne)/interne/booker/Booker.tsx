@@ -1,44 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  EMAIL_1,
-  EMAIL_2,
-  EMAIL_3,
-  SMS_1,
-  SMS_2,
-  SMS_3,
-  heure,
-  type Contact,
-  type Message,
-} from "../../../../lib/sequence-messages";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FUSEAUX_US, estFuseauUS, fuseauDepuisZone, heureLa, libelleFuseau } from "../../../../lib/fuseaux-us";
+import { heure } from "../../../../lib/sequence-messages";
 
-/* Qui ouvre la page. `null` : Alexandre, dont les heures sont celles de Paris.
-   Sinon une setter, avec le fuseau que son lien personnel lui donne. */
-type Setter = { nom: string; fuseau: string };
+/* La page qu'on ouvre pendant l'appel, en deux etapes :
+   1. choisir le prospect dans la base (recherche) et confirmer son fuseau ;
+   2. choisir l'heure, affichee dans le fuseau du PROSPECT, puis reserver.
+   Le prospect, son e-mail et son numero viennent de la base : rien a retaper. */
 
-const FUSEAU_ALEXANDRE = "Europe/Paris";
-
-/* Les fuseaux ou on appelle. Le libelle est celui qu'un patron americain
-   emploie ; la valeur est le fuseau IANA que Cal.com attend. */
-const FUSEAUX = [
-  { valeur: "America/New_York", court: "ET", libelle: "Eastern" },
-  { valeur: "America/Chicago", court: "CT", libelle: "Central" },
-  { valeur: "America/Denver", court: "MT", libelle: "Mountain" },
-  { valeur: "America/Los_Angeles", court: "PT", libelle: "Pacific" },
-  { valeur: "Europe/Paris", court: "FR", libelle: "France" },
-];
+type Prospect = {
+  id?: string;
+  prenom: string;
+  nom?: string;
+  email?: string;
+  telephone?: string;
+  zone?: string;
+  statut?: string;
+  creeLe?: number;
+  /* Ouvert depuis la page d'appels ou la campagne : ce que l'adresse apporte. */
+  entreprise?: string;
+  note?: string;
+};
 
 type Creneaux = Record<string, Array<{ start: string }>>;
 
-/* Une carte de l'apercu : les emails portent leur rendu, les textos non. */
-type Carte = {
-  titre: string;
-  objet?: string;
-  texte: string;
-  html?: string;
-  indice?: string;
-};
+const nomComplet = (p: Prospect) => [p.prenom, p.nom].filter(Boolean).join(" ");
 
 function numeroPropre(saisi: string): string {
   const chiffres = saisi.replace(/[^\d+]/g, "");
@@ -48,112 +35,116 @@ function numeroPropre(saisi: string): string {
   return chiffres;
 }
 
-function jourCourt(iso: string, fuseau: string): string {
-  return new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: fuseau }).format(new Date(iso));
-}
-
-/* L'heure chez la personne qui utilise la page. Un creneau de fin de journee
-   americaine tombe le lendemain a Paris : quand le jour change, on le nomme,
-   pour ne pas lire 3:30 AM comme s'il s'agissait du matin meme. */
-function heureChezMoi(iso: string, fuseauLead: string, monFuseau: string): string {
-  const h = new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: monFuseau,
-  }).format(new Date(iso));
-  const memeJour = jourCourt(iso, fuseauLead) === jourCourt(iso, monFuseau);
-  return `${memeJour ? "" : jourCourt(iso, monFuseau) + " "}${h} your time`;
-}
-
-/* « Tuesday, November 24 at 4:00 PM » dans le fuseau de la personne. */
-function jourEtHeureChezMoi(iso: string, monFuseau: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+/* « Thursday, November 20 at 12:30 PM CST » dans le fuseau du prospect. */
+function creneauLisible(iso: string, fuseau: string): string {
+  const jour = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: monFuseau,
+    timeZone: fuseau,
   }).format(new Date(iso));
+  return `${jour} at ${heure(iso, fuseau)}`;
 }
 
-/* « Central Standard Time » : le nom du fuseau, pour que la personne voie
-   a quoi la page se fie. */
-function nomDuFuseau(fuseau: string): string {
-  const parties = new Intl.DateTimeFormat("en-US", { timeZone: fuseau, timeZoneName: "long" }).formatToParts(
-    new Date(),
-  );
-  return parties.find((p) => p.type === "timeZoneName")?.value ?? fuseau;
-}
-
-function carteEmail(titre: string, m: Message, indice?: string): Carte {
+function ouvertDepuis(): { prospect: Prospect | null; fuseau: string; quoId: string } {
+  const p = new URLSearchParams(window.location.search);
+  const lire = (cle: string) => p.get(cle) ?? "";
+  const fuseau = estFuseauUS(lire("fuseau")) ? lire("fuseau") : "";
+  const quoId = lire("quo");
+  if (!lire("prenom") && !lire("telephone")) return { prospect: null, fuseau, quoId };
   return {
-    titre,
-    objet: m.objet,
-    texte: m.texte,
-    indice,
+    prospect: {
+      prenom: lire("prenom") || "there",
+      nom: lire("nom") || undefined,
+      telephone: lire("telephone") || undefined,
+      entreprise: lire("entreprise") || undefined,
+      note: lire("note") || undefined,
+    },
+    fuseau,
+    quoId,
   };
 }
 
-/* L'email tel qu'il arrivera, dans son propre document : les styles en ligne
-   de l'envoi ne croisent pas ceux du site. */
-function RenduEmail({ html }: { html: string }) {
-  const [hauteur, setHauteur] = useState(360);
-  return (
-    <iframe
-      className="bk-mail"
-      title="Email preview"
-      srcDoc={html}
-      style={{ height: hauteur }}
-      onLoad={(e) => {
-        const doc = e.currentTarget.contentDocument;
-        if (doc) setHauteur(doc.documentElement.scrollHeight + 4);
-      }}
-    />
-  );
-}
+export default function Booker() {
+  const [etape, setEtape] = useState<1 | 2>(1);
 
-export default function Booker({ setter }: { setter: Setter | null }) {
-  const monFuseau = setter?.fuseau ?? FUSEAU_ALEXANDRE;
-
-  const [prenom, setPrenom] = useState("");
-  const [nom, setNom] = useState("");
+  /* Etape 1 */
+  const [recherche, setRecherche] = useState("");
+  const [resultats, setResultats] = useState<Prospect[]>([]);
+  const [rechercheEnCours, setRechercheEnCours] = useState(true);
+  const [prospect, setProspect] = useState<Prospect | null>(null);
   const [email, setEmail] = useState("");
-  const [telephone, setTelephone] = useState("");
-  const [entreprise, setEntreprise] = useState("");
-  const [note, setNote] = useState("");
-  const [fuseau, setFuseau] = useState(FUSEAUX[0].valeur);
+  const [fuseau, setFuseau] = useState("");
+  const [devine, setDevine] = useState(false);
+  const [quoId, setQuoId] = useState("");
 
+  /* Etape 2 */
   const [creneaux, setCreneaux] = useState<Creneaux>({});
   const [chargement, setChargement] = useState(false);
   const [creneau, setCreneau] = useState("");
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
-  const [fait, setFait] = useState<{ uid: string; etapes: string[] } | null>(null);
-  const [quoId, setQuoId] = useState("");
+  const [fait, setFait] = useState(false);
 
-  /* Ouvert depuis la campagne : la fiche arrive preremplie dans l'adresse, et
-     l'identifiant Quo permet de marquer le contact « Booké » a la fin. */
+  /* Ouvert depuis la page d'appels ou la campagne : le prospect arrive dans l'adresse. */
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const lire = (cle: string) => p.get(cle) ?? "";
-    if (lire("prenom")) setPrenom(lire("prenom"));
-    if (lire("nom")) setNom(lire("nom"));
-    if (lire("entreprise")) setEntreprise(lire("entreprise"));
-    if (lire("telephone")) setTelephone(lire("telephone"));
-    if (lire("note")) setNote(lire("note"));
-    if (lire("fuseau") && FUSEAUX.some((f) => f.valeur === lire("fuseau"))) setFuseau(lire("fuseau"));
-    if (lire("quo")) setQuoId(lire("quo"));
+    const d = ouvertDepuis();
+    if (d.prospect) setProspect(d.prospect);
+    if (d.fuseau) setFuseau(d.fuseau);
+    if (d.quoId) setQuoId(d.quoId);
   }, []);
+
+  /* La recherche : tout de suite les plus recents, puis ce qu'on tape (apres une
+     courte pause). Une reponse en retard n'ecrase pas une plus recente. */
+  const derniere = useRef(0);
+  useEffect(() => {
+    if (prospect) return;
+    const numero = ++derniere.current;
+    const minuteur = window.setTimeout(async () => {
+      setRechercheEnCours(true);
+      try {
+        const r = await fetch(`/api/interne/prospects?q=${encodeURIComponent(recherche)}`);
+        const d = await r.json();
+        if (numero !== derniere.current) return;
+        if (!r.ok) throw new Error(d.erreur || "error");
+        setResultats(d.prospects as Prospect[]);
+        setErreur("");
+      } catch (e) {
+        if (numero === derniere.current) setErreur(e instanceof Error ? e.message : "error");
+      }
+      if (numero === derniere.current) setRechercheEnCours(false);
+    }, recherche ? 250 : 0);
+    return () => window.clearTimeout(minuteur);
+  }, [recherche, prospect]);
+
+  function choisir(p: Prospect) {
+    setProspect(p);
+    const estime = fuseauDepuisZone(p.zone);
+    setFuseau(estime ?? "");
+    setDevine(!!estime);
+    setErreur("");
+  }
+
+  function changerDeProspect() {
+    setProspect(null);
+    setFuseau("");
+    setDevine(false);
+    setEmail("");
+    setCreneau("");
+    setEtape(1);
+  }
+
+  const emailFinal = prospect?.email ?? email.trim();
+  const etape1Prete = Boolean(prospect && fuseau && /\S+@\S+\.\S+/.test(emailFinal));
 
   const charger = useCallback(async () => {
     setChargement(true);
     setErreur("");
     try {
-      const reponse = await fetch(`/api/interne/creneaux?fuseau=${encodeURIComponent(fuseau)}`);
-      const donnees = await reponse.json();
-      if (!reponse.ok) throw new Error(donnees.detail || donnees.erreur || "error");
-      setCreneaux(donnees.creneaux as Creneaux);
+      const r = await fetch(`/api/interne/creneaux?fuseau=${encodeURIComponent(fuseau)}`);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || d.erreur || "error");
+      setCreneaux(d.creneaux as Creneaux);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "error");
       setCreneaux({});
@@ -162,66 +153,34 @@ export default function Booker({ setter }: { setter: Setter | null }) {
   }, [fuseau]);
 
   useEffect(() => {
-    void charger();
+    if (etape !== 2 || !fuseau) return;
     setCreneau("");
-  }, [charger]);
-
-  const contact: Contact | null = useMemo(() => {
-    if (!creneau || !prenom) return null;
-    return {
-      prenom,
-      entreprise: entreprise || undefined,
-      note: note || undefined,
-      debut: creneau,
-      fuseau,
-    };
-  }, [creneau, prenom, entreprise, note, fuseau]);
-
-  const apercu = useMemo<Carte[]>(() => {
-    if (!contact) return [];
-    return [
-      { titre: "Text 1 · right away", ...SMS_1(contact) },
-      carteEmail(
-        "Email 1 · ten minutes later",
-        EMAIL_1(contact),
-        "Sent ten minutes later so it does not land in the same minute as the Cal.com confirmation.",
-      ),
-      carteEmail("Email 2 · halfway", EMAIL_2(contact)),
-      { titre: "Text 2 · halfway", ...SMS_2(contact) },
-      carteEmail(
-        "Email 3 · 30 min before",
-        EMAIL_3(contact),
-        "In the real send, the first sentence carries the Cal.com video link.",
-      ),
-      { titre: "Text 3 · 30 min before", ...SMS_3(contact) },
-    ];
-  }, [contact]);
-
-  const pret = Boolean(prenom && email && creneau);
-  const nomComplet = [prenom, nom].filter(Boolean).join(" ");
+    void charger();
+  }, [etape, fuseau, charger]);
 
   async function reserver() {
+    if (!prospect || !creneau) return;
     setEnvoi(true);
     setErreur("");
     try {
-      const reponse = await fetch("/api/interne/reserver", {
+      const r = await fetch("/api/interne/reserver", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prenom,
-          nom: nom || undefined,
-          email,
-          telephone: telephone ? numeroPropre(telephone) : undefined,
-          entreprise: entreprise || undefined,
-          note: note || undefined,
+          prenom: prospect.prenom,
+          nom: prospect.nom,
+          email: emailFinal,
+          telephone: prospect.telephone ? numeroPropre(prospect.telephone) : undefined,
+          entreprise: prospect.entreprise,
+          note: prospect.note,
           fuseau,
           debut: creneau,
         }),
       });
-      const donnees = await reponse.json();
-      if (!reponse.ok) throw new Error(donnees.detail || donnees.erreur || "error");
-      setFait({ uid: donnees.uid, etapes: donnees.etapes ?? [] });
-      /* Le contact Quo passe en « Booké » : la campagne le sort de la liste. */
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || d.erreur || "error");
+      setFait(true);
+      /* Le contact Quo passe en « Booke » : la campagne le sort de la liste. */
       if (quoId) {
         void fetch("/api/interne/campagne/statut", {
           method: "POST",
@@ -235,38 +194,21 @@ export default function Booker({ setter }: { setter: Setter | null }) {
     setEnvoi(false);
   }
 
-  if (fait) {
+  if (fait && prospect) {
     return (
-      <div className="bk-wrap bk-fini">
+      <div className="bk2 bk2-fini">
         <div className="pill">Booked</div>
         <h1>It&apos;s booked. Don&apos;t hang up yet.</h1>
         <p className="bk-lock">
-          « I just sent you over that email confirmation. Can you make sure you got it on your
-          end? »
+          « I just sent you over that email confirmation. Can you make sure you got it on your end? »
         </p>
         <p className="bk-lock dim">
-          Then: « Got the confirmation on my end. {prenom}, I&apos;ll see you{" "}
-          {creneau ? heure(creneau, fuseau) : ""}. »
+          Then: « Got the confirmation on my end. {prospect.prenom}, I&apos;ll see you{" "}
+          {creneauLisible(creneau, fuseau)}. »
         </p>
-        <ul className="bk-recap">
-          <li>
-            Cal.com just sent its confirmation to <b>{email}</b>: the date, the video link and the
-            calendar file.
-          </li>
-          <li>
-            {fait.etapes.length} messages scheduled: the text right away, an email ten minutes
-            later, then an email and a text halfway and 30 minutes before.
-          </li>
-          {!setter && (
-            <li>
-              The call is already in <b>Prospect Calls</b> (« Free audit with{" "}
-              {nomComplet || prenom} »), with notifications the day before and an hour before.
-            </li>
-          )}
-          <li>
-            Appointment, your time: <b>{creneau ? jourEtHeureChezMoi(creneau, monFuseau) : ""}</b>.
-          </li>
-        </ul>
+        <p className="bk2-aide">
+          The invitation went to <b>{emailFinal}</b>. The confirmation texts and emails are scheduled.
+        </p>
         <button className="btn btn-primary" onClick={() => location.reload()}>
           Book the next one
         </button>
@@ -274,69 +216,39 @@ export default function Booker({ setter }: { setter: Setter | null }) {
     );
   }
 
-  return (
-    <div className="bk-wrap">
-      <div className="bk-col">
-        <div className="pill">During the call</div>
-        <h1>Book a consultation</h1>
-
-        <div className="bk-form">
-          <label>
-            First name
-            <input value={prenom} onChange={(e) => setPrenom(e.target.value)} autoFocus />
-          </label>
-          <label>
-            Last name
-            <input value={nom} onChange={(e) => setNom(e.target.value)} />
-          </label>
-          <label className="bk-large">
-            Email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label>
-            Mobile
-            <input
-              value={telephone}
-              onChange={(e) => setTelephone(e.target.value)}
-              placeholder="407 555 0134"
-            />
-          </label>
-          <label>
-            Company
-            <input value={entreprise} onChange={(e) => setEntreprise(e.target.value)} />
-          </label>
-          <label className="bk-large">
-            What he told you <span>optional, used in text 2</span>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="the two trucks you just added"
-            />
-          </label>
+  /* ————— Etape 2 : l'heure, dans le fuseau du prospect ————— */
+  if (etape === 2 && prospect) {
+    const jours = Object.entries(creneaux);
+    return (
+      <div className="bk2">
+        <div className="bk2-etape">
+          <span className="pill">Step 2 of 2</span>
+          <button className="bk2-lien" onClick={() => setEtape(1)}>
+            ← Change prospect or time zone
+          </button>
         </div>
-
-        <p className="bk-indice">The lead&apos;s time zone. Slots below are in his time.</p>
-        <div className="bk-fuseaux">
-          {FUSEAUX.map((f) => (
-            <button
-              key={f.valeur}
-              className={fuseau === f.valeur ? "on" : ""}
-              onClick={() => setFuseau(f.valeur)}
-            >
-              {f.libelle}
-            </button>
-          ))}
-        </div>
-        <p className="bk-indice">
-          {setter ? `${setter.nom}, ` : ""}your time zone: {nomDuFuseau(monFuseau)}.
+        <h1>Pick a time for {prospect.prenom}</h1>
+        <p className="bk2-aide">
+          {nomComplet(prospect)} · {emailFinal}
+          {prospect.telephone ? ` · ${prospect.telephone}` : ""}
         </p>
 
-        <div className="bk-creneaux">
-          {chargement && <p className="bk-vide">Loading slots…</p>}
-          {!chargement && Object.keys(creneaux).length === 0 && (
-            <p className="bk-vide">No open slots in the next ten days.</p>
+        <div className="bk2-bandeau" role="note">
+          <b>
+            All times below are in {prospect.prenom}&apos;s time zone: {libelleFuseau(fuseau)}.
+          </b>
+          <span>
+            It is {heureLa(fuseau)} for him right now. These are not your times: read them to him as they
+            are.
+          </span>
+        </div>
+
+        <div className="bk-creneaux bk2-creneaux">
+          {chargement && <p className="bk-vide">Loading times…</p>}
+          {!chargement && !erreur && jours.length === 0 && (
+            <p className="bk-vide">No open times in the next ten days.</p>
           )}
-          {Object.entries(creneaux).map(([jour, liste]) => (
+          {jours.map(([jour, liste]) => (
             <div key={jour} className="bk-jour">
               <h3>
                 {new Intl.DateTimeFormat("en-US", {
@@ -354,70 +266,125 @@ export default function Booker({ setter }: { setter: Setter | null }) {
                     onClick={() => setCreneau(s.start)}
                   >
                     <b>{heure(s.start, fuseau)}</b>
-                    <span>{heureChezMoi(s.start, fuseau, monFuseau)}</span>
                   </button>
                 ))}
               </div>
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="bk-col bk-apercu">
-        <div className="pill">What will go out</div>
-        {!contact && (
-          <p className="bk-vide">Enter at least the first name and pick a slot.</p>
-        )}
-
-        {contact && (
-          <article className="bk-agenda">
-            <h4>{setter ? "The consultation" : "Your calendar · as soon as it's booked"}</h4>
-            <p className="bk-objet">Consultation with {nomComplet || prenom}</p>
-            <pre>
-              {(setter
-                ? [
-                    `${heure(contact.debut, fuseau)} for the lead, ${jourEtHeureChezMoi(contact.debut, monFuseau)} for you.`,
-                    "It goes on our founder's calendar. The founder runs the consultation.",
-                  ]
-                : [
-                    `${jourEtHeureChezMoi(contact.debut, monFuseau)} your time, ${heure(contact.debut, fuseau)} for the lead.`,
-                    "Prospect Calls calendar, notifications the day before and an hour before.",
-                    telephone
-                      ? `An hour before, you call him on ${numeroPropre(telephone)}.`
-                      : "Without a mobile number, you will not have his number in front of you.",
-                  ]
-              ).join("\n")}
-            </pre>
-          </article>
-        )}
-
-        {apercu.map((m) => (
-          <article key={m.titre} className={m.html ? "bk-courriel" : undefined}>
-            <h4>{m.titre}</h4>
-            {m.objet && <p className="bk-objet">{m.objet}</p>}
-            {m.html ? (
-              <>
-                <RenduEmail html={m.html} />
-                <details className="bk-texte">
-                  <summary>Text version</summary>
-                  <pre>{m.texte}</pre>
-                </details>
-              </>
-            ) : (
-              <pre>{m.texte}</pre>
-            )}
-            {m.indice && <p className="bk-indice">{m.indice}</p>}
-          </article>
-        ))}
 
         {erreur && <p className="bk-erreur">{erreur}</p>}
-        <button className="btn btn-primary bk-valider" disabled={!pret || envoi} onClick={reserver}>
-          {envoi ? "Booking…" : "Book and start the sequence"}
-        </button>
-        {!telephone && pret && (
-          <p className="bk-avert">Without a mobile number, only the emails will go out.</p>
-        )}
+
+        <div className="bk2-barre">
+          <span>
+            {creneau ? (
+              <>
+                <b>{creneauLisible(creneau, fuseau)}</b> · {prospect.prenom}&apos;s time
+              </>
+            ) : (
+              "Pick a time above."
+            )}
+          </span>
+          <button className="btn btn-primary" disabled={!creneau || envoi} onClick={reserver}>
+            {envoi ? "Booking…" : "Book it"}
+          </button>
+        </div>
       </div>
+    );
+  }
+
+  /* ————— Etape 1 : le prospect et son fuseau ————— */
+  return (
+    <div className="bk2">
+      <div className="bk2-etape">
+        <span className="pill">Step 1 of 2</span>
+      </div>
+      <h1>Book a consultation</h1>
+
+      {!prospect && (
+        <>
+          <label>
+            Prospect
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Search by name, email or phone"
+              autoFocus
+              autoComplete="off"
+            />
+          </label>
+          <div className="bk2-liste">
+            {rechercheEnCours && resultats.length === 0 && <p className="bk-vide">Searching…</p>}
+            {!rechercheEnCours && resultats.length === 0 && !erreur && (
+              <p className="bk-vide">No prospect found{recherche ? ` for “${recherche}”` : ""}.</p>
+            )}
+            {resultats.map((p) => (
+              <button key={p.id} className="bk2-ligne" onClick={() => choisir(p)}>
+                <span>
+                  <b>{nomComplet(p)}</b>
+                  <small>
+                    {p.telephone}
+                    {p.zone ? ` · ${p.zone}` : ""}
+                  </small>
+                </span>
+                <small>
+                  {p.statut === "reserve" ? "Already booked · " : ""}
+                  {p.creeLe
+                    ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(p.creeLe))
+                    : ""}
+                </small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {prospect && (
+        <>
+          <div className="bk2-choisi">
+            <span>
+              <b>{nomComplet(prospect)}</b>
+              <small>
+                {[prospect.email, prospect.telephone, prospect.zone].filter(Boolean).join(" · ")}
+              </small>
+            </span>
+            <button className="bk2-lien" onClick={changerDeProspect}>
+              Change
+            </button>
+          </div>
+
+          {!prospect.email && (
+            <label>
+              His email (the invitation goes there)
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+          )}
+
+          <label>
+            Confirm prospect timezone
+            <select value={fuseau} onChange={(e) => { setFuseau(e.target.value); setDevine(false); }}>
+              <option value="" disabled>
+                Select his time zone…
+              </option>
+              {FUSEAUX_US.map((f) => (
+                <option key={f.valeur} value={f.valeur}>
+                  {f.libelle} ({f.villes})
+                </option>
+              ))}
+            </select>
+          </label>
+          {devine && (
+            <p className="bk2-aide">Guessed from his area ({prospect.zone}). Check it with him.</p>
+          )}
+          {!devine && !fuseau && <p className="bk2-aide">Ask him, or read it from his ZIP code.</p>}
+
+          <button className="btn btn-primary bk-valider" disabled={!etape1Prete} onClick={() => setEtape(2)}>
+            Next: pick a time
+          </button>
+        </>
+      )}
+      {erreur && <p className="bk-erreur">{erreur}</p>}
     </div>
   );
 }

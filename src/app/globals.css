@@ -748,22 +748,10 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; }
 
 /* ============ Outil interne : booker ============ */
 .bk-main{margin-top:-56px;padding-top:56px;background:var(--bg);min-height:100vh}
-.bk-wrap{max-width:1400px;margin:0 auto;padding:40px 32px 80px;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:start}
-.bk-col{display:flex;flex-direction:column;gap:18px;min-width:0}
-.bk-col h1{font-size:34px;line-height:1.1;letter-spacing:-.025em}
 
-.bk-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.bk-form label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:500;letter-spacing:-.01em;color:var(--gray-30)}
-.bk-form label span{font-weight:400;color:var(--gray-50)}
-.bk-form .bk-large{grid-column:1 / -1}
-.bk-form input{height:42px;border:1px solid var(--gray-90);border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
-.bk-form input:focus{outline:2px solid var(--blue);outline-offset:-1px}
 
-.bk-fuseaux{display:flex;gap:8px;flex-wrap:wrap}
-.bk-fuseaux button{height:34px;padding:0 14px;border-radius:9999px;border:1px solid var(--gray-90);background:#fff;font:inherit;font-size:14px;cursor:pointer;color:var(--gray-30)}
-.bk-fuseaux button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 
-.bk-creneaux{display:flex;flex-direction:column;gap:16px;max-height:52vh;overflow:auto;padding-right:6px}
+.bk-creneaux{display:flex;flex-direction:column;gap:16px;overflow:auto;padding-right:6px}
 .bk-jour h3{font-size:14px;font-weight:500;letter-spacing:-.01em;color:var(--gray-40);margin:0 0 8px}
 .bk-heures{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
 .bk-heures button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1px solid var(--gray-90);background:#fff;font:inherit;cursor:pointer;box-shadow:var(--shadow-tile)}
@@ -771,17 +759,6 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; }
 .bk-heures button span{font-size:12.5px;color:var(--gray-50)}
 .bk-heures button.on{border-color:var(--blue);outline:1px solid var(--blue)}
 
-.bk-apercu article{background:#fff;border:1px solid var(--gray-90);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-tile)}
-.bk-apercu h4{margin:0 0 8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-50);font-weight:500}
-.bk-objet{margin:0 0 6px;font-weight:500;font-size:14.5px;letter-spacing:-.015em}
-.bk-apercu pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.45;color:var(--gray-20)}
-.bk-courriel{padding-bottom:10px}
-.bk-mail{display:block;width:100%;border:0;border-radius:10px;background:#FAFAFA}
-.bk-texte{margin-top:8px}
-.bk-texte summary{cursor:pointer;font-size:12.5px;color:var(--gray-50);letter-spacing:-.01em}
-.bk-texte pre{margin-top:8px;font-size:13px;color:var(--gray-40)}
-.bk-indice{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--gray-50)}
-.bk-agenda{border-style:dashed}
 
 /* La campagne : les fiches Quo, une par contact. */
 .cp-wrap{max-width:1400px;margin:0 auto;padding:40px 32px 80px}
@@ -848,14 +825,33 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; }
 @media (max-width:980px){.cp-corps{grid-template-columns:1fr}.cp-porte{border-right:0;border-bottom:1px solid var(--gray-95,#EEF0F3)}.cp-entete{grid-template-columns:32px 1fr;row-gap:8px}.cp-tel,.cp-etat{justify-items:start;text-align:left}}
 .bk-valider{width:100%;margin-top:4px}
 .bk-vide{font-size:14px;color:var(--gray-50);margin:0}
-.bk-avert{font-size:13px;color:#8F4D12;margin:0}
 .bk-erreur{font-size:13.5px;color:var(--red);margin:0}
 
-.bk-fini{grid-template-columns:1fr;max-width:760px;gap:14px}
 .bk-lock{font-family:var(--font-title);font-size:22px;line-height:1.3;letter-spacing:-.02em;margin:0}
 .bk-lock.dim{font-size:17px;color:var(--gray-40)}
-.bk-recap{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:15px;color:var(--gray-30)}
-.bk-fini .btn{width:fit-content;margin-top:10px}
+
+/* Le booker en deux etapes : le prospect et son fuseau, puis l'heure dans SON fuseau. */
+.bk2{max-width:720px;margin:0 auto;padding:40px 24px 120px;display:flex;flex-direction:column;gap:18px}
+.bk2 h1{font-size:34px;line-height:1.1;letter-spacing:-.025em;margin:0}
+.bk2-etape{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bk2 label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:500;letter-spacing:-.01em;color:var(--gray-30)}
+.bk2 input,.bk2 select{height:48px;border:1px solid var(--gray-90);border-radius:10px;padding:0 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.bk2 input:focus,.bk2 select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.bk2-aide{margin:0;font-size:14px;line-height:1.45;color:var(--gray-40)}
+.bk2-lien{background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--blue);cursor:pointer}
+.bk2-liste{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.bk2-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--gray-90);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+.bk2-ligne:hover{border-color:var(--blue)}
+.bk2-ligne span,.bk2-choisi span{display:flex;flex-direction:column;gap:2px}
+.bk2-ligne b,.bk2-choisi b{font-weight:500;font-size:16px}
+.bk2-ligne small,.bk2-choisi small{font-size:13px;color:var(--gray-50)}
+.bk2-choisi{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--blue);border-radius:12px;background:#fff}
+.bk2-bandeau{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #F0D58C;border-radius:12px;background:#FFF7DF;font-size:15px;line-height:1.45;color:#5A4300}
+.bk2-bandeau b{font-weight:600;font-size:16px}
+.bk2-barre{position:sticky;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--gray-90);border-radius:14px;background:#fff;box-shadow:var(--shadow-tile);font-size:14.5px}
+.bk2-barre .btn{flex:none}
+.bk2-fini{gap:14px}
+.bk2-fini .btn{width:fit-content;margin-top:10px}
 
 .bk-entrer{min-height:70vh;display:grid;place-items:center;padding:40px 24px}
 .bk-entrer form{display:flex;flex-direction:column;gap:12px;width:min(340px,100%);background:#fff;border:1px solid var(--gray-90);border-radius:16px;padding:26px;box-shadow:var(--shadow-tile)}
@@ -863,9 +859,9 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; }
 .bk-entrer p{margin:0;font-size:14px;color:var(--gray-40)}
 .bk-entrer input{height:42px;border:1px solid var(--gray-90);border-radius:10px;padding:0 12px;font:inherit;font-size:15px}
 
-@media (max-width:1100px){
-  .bk-wrap{grid-template-columns:1fr;padding:28px 20px 64px}
-  .bk-creneaux{max-height:none}
+@media (max-width:700px){
+  .bk2{padding:28px 16px 110px}
+  .bk2-creneaux{max-height:none}
 }
 
 /* ============ Landings de pubs (/windows) : une construction, deux variantes ============ */

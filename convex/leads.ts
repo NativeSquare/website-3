@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery, mutation, type QueryCtx } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { idEvenementLead } from "../src/lib/lead-meta";
@@ -365,6 +365,69 @@ export const noterTaches = internalMutation({
       ...(jour ? { tachesJour: jour } : {}),
     });
     return null;
+  },
+});
+
+/**
+ * La recherche de la page de reservation (/interne/booker) : les leads du formulaire
+ * dont le nom, l'e-mail ou le telephone contient ce qu'on tape, les plus recents
+ * d'abord, un seul par e-mail. Sans texte, les plus recents. Ni le formulaire
+ * general ni les fiches de test. Publique parce que la route Next l'appelle avec le
+ * client HTTP : le secret partage la protege, comme les autres.
+ */
+export const chercher = query({
+  args: { secret: v.string(), q: v.string() },
+  returns: v.array(
+    v.object({
+      id: v.id("leads"),
+      prenom: v.string(),
+      nom: v.optional(v.string()),
+      email: v.string(),
+      telephone: v.string(),
+      zone: v.optional(v.string()),
+      statut: v.union(v.literal("partiel"), v.literal("complet"), v.literal("reserve")),
+      creeLe: v.number(),
+    }),
+  ),
+  handler: async (ctx, { secret, q }) => {
+    verifierSecret(secret);
+    const aiguille = q.trim().toLowerCase();
+    const chiffres = aiguille.replace(/\D/g, "");
+    const tous = await ctx.db.query("leads").order("desc").take(600);
+    const vus = new Set<string>();
+    const trouves: Array<{
+      id: Id<"leads">;
+      prenom: string;
+      nom?: string;
+      email: string;
+      telephone: string;
+      zone?: string;
+      statut: "partiel" | "complet" | "reserve";
+      creeLe: number;
+    }> = [];
+    for (const lead of tous) {
+      if (lead.variante === "general" || leadDeTest(lead) || vus.has(lead.email)) continue;
+      if (aiguille) {
+        const nomComplet = `${lead.prenom} ${lead.nom ?? ""}`.toLowerCase();
+        const dansLeNom = nomComplet.includes(aiguille);
+        const dansLEmail = lead.email.toLowerCase().includes(aiguille);
+        const dansLeTel = chiffres.length >= 3 && lead.telephone.replace(/\D/g, "").includes(chiffres);
+        if (!dansLeNom && !dansLEmail && !dansLeTel) continue;
+      }
+      vus.add(lead.email);
+      trouves.push({
+        id: lead._id,
+        prenom: lead.prenom,
+        ...(lead.nom ? { nom: lead.nom } : {}),
+        email: lead.email,
+        telephone: lead.telephone,
+        ...(lead.zone ? { zone: lead.zone } : {}),
+        statut: lead.statut,
+        creeLe: lead._creationTime,
+      });
+      if (trouves.length >= 12) break;
+    }
+    return trouves;
   },
 });
 
