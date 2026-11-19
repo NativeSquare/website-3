@@ -22,7 +22,7 @@ type Corps = {
 
 export async function POST(requete: Request) {
   if (!(await accesRequete(requete))) {
-    return NextResponse.json({ erreur: "acces refuse" }, { status: 401 });
+    return NextResponse.json({ erreur: "Access denied. Reload the page and enter the password." }, { status: 401 });
   }
 
   const cle = process.env.CAL_API_KEY;
@@ -31,12 +31,12 @@ export async function POST(requete: Request) {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
   const secret = process.env.MOTEUR_SECRET;
   if (!cle || !utilisateur || !evenement || !convexUrl || !secret) {
-    return NextResponse.json({ erreur: "configuration incomplete" }, { status: 500 });
+    return NextResponse.json({ erreur: "Setup error: the booking settings are incomplete." }, { status: 500 });
   }
 
   const c = (await requete.json()) as Corps;
   if (!c.prenom || !c.email || !c.debut || !c.fuseau) {
-    return NextResponse.json({ erreur: "champs manquants" }, { status: 400 });
+    return NextResponse.json({ erreur: "Missing fields: first name, email and a slot are required." }, { status: 400 });
   }
 
   const nomComplet = [c.prenom, c.nom].filter(Boolean).join(" ");
@@ -74,7 +74,7 @@ export async function POST(requete: Request) {
   };
   const uid = reservation.data?.uid;
   if (!uid) {
-    return NextResponse.json({ erreur: "Cal.com n'a pas renvoye d'identifiant" }, { status: 502 });
+    return NextResponse.json({ erreur: "Cal.com did not return a booking id." }, { status: 502 });
   }
 
   /* La sequence part d'ici : le webhook Cal.com, lui, ne porte ni le portable

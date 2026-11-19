@@ -9,11 +9,15 @@ import {
   SMS_2,
   SMS_3,
   heure,
-  heureParis,
-  heureParisCourte,
   type Contact,
   type Message,
 } from "../../../../lib/sequence-messages";
+
+/* Qui ouvre la page. `null` : Alexandre, dont les heures sont celles de Paris.
+   Sinon une setter, avec le fuseau que son lien personnel lui donne. */
+type Setter = { nom: string; fuseau: string };
+
+const FUSEAU_ALEXANDRE = "Europe/Paris";
 
 /* Les fuseaux ou on appelle. Le libelle est celui qu'un patron americain
    emploie ; la valeur est le fuseau IANA que Cal.com attend. */
@@ -44,19 +48,42 @@ function numeroPropre(saisi: string): string {
   return chiffres;
 }
 
-/* L'heure chez Alexandre. Un creneau de fin de journee americaine tombe le
-   lendemain a Paris : dans ce cas on nomme le jour, pour ne pas lire 03:30
-   comme s'il s'agissait du matin meme. */
-function chezToi(iso: string, fuseau: string): string {
-  const jourLaBas = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: fuseau }).format(
-    new Date(iso),
-  );
-  const jourIci = new Intl.DateTimeFormat("fr-FR", {
-    weekday: "short",
-    timeZone: "Europe/Paris",
+function jourCourt(iso: string, fuseau: string): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: fuseau }).format(new Date(iso));
+}
+
+/* L'heure chez la personne qui utilise la page. Un creneau de fin de journee
+   americaine tombe le lendemain a Paris : quand le jour change, on le nomme,
+   pour ne pas lire 3:30 AM comme s'il s'agissait du matin meme. */
+function heureChezMoi(iso: string, fuseauLead: string, monFuseau: string): string {
+  const h = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: monFuseau,
   }).format(new Date(iso));
-  const h = heureParisCourte(iso);
-  return jourLaBas === jourIci ? h + " chez toi" : jourIci + " " + h + " chez toi";
+  const memeJour = jourCourt(iso, fuseauLead) === jourCourt(iso, monFuseau);
+  return `${memeJour ? "" : jourCourt(iso, monFuseau) + " "}${h} your time`;
+}
+
+/* « Tuesday, November 24 at 4:00 PM » dans le fuseau de la personne. */
+function jourEtHeureChezMoi(iso: string, monFuseau: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: monFuseau,
+  }).format(new Date(iso));
+}
+
+/* « Central Standard Time » : le nom du fuseau, pour que la personne voie
+   a quoi la page se fie. */
+function nomDuFuseau(fuseau: string): string {
+  const parties = new Intl.DateTimeFormat("en-US", { timeZone: fuseau, timeZoneName: "long" }).formatToParts(
+    new Date(),
+  );
+  return parties.find((p) => p.type === "timeZoneName")?.value ?? fuseau;
 }
 
 function carteEmail(titre: string, m: Message, indice?: string): Carte {
@@ -75,7 +102,7 @@ function RenduEmail({ html }: { html: string }) {
   return (
     <iframe
       className="bk-mail"
-      title="Rendu de l'email"
+      title="Email preview"
       srcDoc={html}
       style={{ height: hauteur }}
       onLoad={(e) => {
@@ -86,7 +113,9 @@ function RenduEmail({ html }: { html: string }) {
   );
 }
 
-export default function Booker() {
+export default function Booker({ setter }: { setter: Setter | null }) {
+  const monFuseau = setter?.fuseau ?? FUSEAU_ALEXANDRE;
+
   const [prenom, setPrenom] = useState("");
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
@@ -123,10 +152,10 @@ export default function Booker() {
     try {
       const reponse = await fetch(`/api/interne/creneaux?fuseau=${encodeURIComponent(fuseau)}`);
       const donnees = await reponse.json();
-      if (!reponse.ok) throw new Error(donnees.detail || donnees.erreur || "erreur");
+      if (!reponse.ok) throw new Error(donnees.detail || donnees.erreur || "error");
       setCreneaux(donnees.creneaux as Creneaux);
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "erreur");
+      setErreur(e instanceof Error ? e.message : "error");
       setCreneaux({});
     }
     setChargement(false);
@@ -151,20 +180,20 @@ export default function Booker() {
   const apercu = useMemo<Carte[]>(() => {
     if (!contact) return [];
     return [
-      { titre: "Texto 1 · tout de suite", ...SMS_1(contact) },
+      { titre: "Text 1 · right away", ...SMS_1(contact) },
       carteEmail(
-        "Email 1 · dix minutes après",
+        "Email 1 · ten minutes later",
         EMAIL_1(contact),
-        "Dix minutes de décalage pour ne pas tomber dans la même minute que la confirmation Cal.com.",
+        "Sent ten minutes later so it does not land in the same minute as the Cal.com confirmation.",
       ),
-      carteEmail("Email 2 · à mi-chemin", EMAIL_2(contact)),
-      { titre: "Texto 2 · à mi-chemin", ...SMS_2(contact) },
+      carteEmail("Email 2 · halfway", EMAIL_2(contact)),
+      { titre: "Text 2 · halfway", ...SMS_2(contact) },
       carteEmail(
-        "Email 3 · 30 min avant",
+        "Email 3 · 30 min before",
         EMAIL_3(contact),
-        "Dans l'envoi réel, la première phrase porte le lien de visio Cal.com.",
+        "In the real send, the first sentence carries the Cal.com video link.",
       ),
-      { titre: "Texto 3 · 30 min avant", ...SMS_3(contact) },
+      { titre: "Text 3 · 30 min before", ...SMS_3(contact) },
     ];
   }, [contact]);
 
@@ -190,7 +219,7 @@ export default function Booker() {
         }),
       });
       const donnees = await reponse.json();
-      if (!reponse.ok) throw new Error(donnees.detail || donnees.erreur || "erreur");
+      if (!reponse.ok) throw new Error(donnees.detail || donnees.erreur || "error");
       setFait({ uid: donnees.uid, etapes: donnees.etapes ?? [] });
       /* Le contact Quo passe en « Booké » : la campagne le sort de la liste. */
       if (quoId) {
@@ -201,7 +230,7 @@ export default function Booker() {
         });
       }
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "erreur");
+      setErreur(e instanceof Error ? e.message : "error");
     }
     setEnvoi(false);
   }
@@ -209,35 +238,37 @@ export default function Booker() {
   if (fait) {
     return (
       <div className="bk-wrap bk-fini">
-        <div className="pill">Réservé</div>
-        <h1>C&apos;est booké. Ne raccroche pas tout de suite.</h1>
+        <div className="pill">Booked</div>
+        <h1>It&apos;s booked. Don&apos;t hang up yet.</h1>
         <p className="bk-lock">
           « I just sent you over that email confirmation. Can you make sure you got it on your
           end? »
         </p>
         <p className="bk-lock dim">
-          Puis : « Got the confirmation on my end. {prenom}, I&apos;ll see you{" "}
+          Then: « Got the confirmation on my end. {prenom}, I&apos;ll see you{" "}
           {creneau ? heure(creneau, fuseau) : ""}. »
         </p>
         <ul className="bk-recap">
           <li>
-            Cal.com vient d&apos;envoyer sa confirmation à <b>{email}</b> : la date, le lien de
-            visio et le fichier agenda.
+            Cal.com just sent its confirmation to <b>{email}</b>: the date, the video link and the
+            calendar file.
           </li>
           <li>
-            {fait.etapes.length} envois programmés : le texto tout de suite, ton email dix minutes
-            après, puis email et texto à mi-chemin et 30 minutes avant.
+            {fait.etapes.length} messages scheduled: the text right away, an email ten minutes
+            later, then an email and a text halfway and 30 minutes before.
           </li>
+          {!setter && (
+            <li>
+              The call is already in <b>Prospect Calls</b> (« Free audit with{" "}
+              {nomComplet || prenom} »), with notifications the day before and an hour before.
+            </li>
+          )}
           <li>
-            L&apos;appel est déjà dans <b>Prospect Calls</b> (« Free audit with{" "}
-            {nomComplet || prenom} »), avec les notifications la veille et une heure avant.
-          </li>
-          <li>
-            Rendez-vous chez toi le <b>{creneau ? heureParis(creneau) : ""}</b>.
+            Appointment, your time: <b>{creneau ? jourEtHeureChezMoi(creneau, monFuseau) : ""}</b>.
           </li>
         </ul>
         <button className="btn btn-primary" onClick={() => location.reload()}>
-          Booker le suivant
+          Book the next one
         </button>
       </div>
     );
@@ -246,16 +277,16 @@ export default function Booker() {
   return (
     <div className="bk-wrap">
       <div className="bk-col">
-        <div className="pill">Pendant l&apos;appel</div>
-        <h1>Booker un audit</h1>
+        <div className="pill">During the call</div>
+        <h1>Book a consultation</h1>
 
         <div className="bk-form">
           <label>
-            Prénom
+            First name
             <input value={prenom} onChange={(e) => setPrenom(e.target.value)} autoFocus />
           </label>
           <label>
-            Nom
+            Last name
             <input value={nom} onChange={(e) => setNom(e.target.value)} />
           </label>
           <label className="bk-large">
@@ -263,7 +294,7 @@ export default function Booker() {
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <label>
-            Portable
+            Mobile
             <input
               value={telephone}
               onChange={(e) => setTelephone(e.target.value)}
@@ -271,11 +302,11 @@ export default function Booker() {
             />
           </label>
           <label>
-            Entreprise
+            Company
             <input value={entreprise} onChange={(e) => setEntreprise(e.target.value)} />
           </label>
           <label className="bk-large">
-            Ce qu&apos;il t&apos;a dit <span>facultatif, repris dans le texto 2</span>
+            What he told you <span>optional, used in text 2</span>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -284,6 +315,7 @@ export default function Booker() {
           </label>
         </div>
 
+        <p className="bk-indice">The lead&apos;s time zone. Slots below are in his time.</p>
         <div className="bk-fuseaux">
           {FUSEAUX.map((f) => (
             <button
@@ -295,11 +327,14 @@ export default function Booker() {
             </button>
           ))}
         </div>
+        <p className="bk-indice">
+          {setter ? `${setter.nom}, ` : ""}your time zone: {nomDuFuseau(monFuseau)}.
+        </p>
 
         <div className="bk-creneaux">
-          {chargement && <p className="bk-vide">Chargement des créneaux…</p>}
+          {chargement && <p className="bk-vide">Loading slots…</p>}
           {!chargement && Object.keys(creneaux).length === 0 && (
-            <p className="bk-vide">Aucun créneau libre sur les dix prochains jours.</p>
+            <p className="bk-vide">No open slots in the next ten days.</p>
           )}
           {Object.entries(creneaux).map(([jour, liste]) => (
             <div key={jour} className="bk-jour">
@@ -319,7 +354,7 @@ export default function Booker() {
                     onClick={() => setCreneau(s.start)}
                   >
                     <b>{heure(s.start, fuseau)}</b>
-                    <span>{chezToi(s.start, fuseau)}</span>
+                    <span>{heureChezMoi(s.start, fuseau, monFuseau)}</span>
                   </button>
                 ))}
               </div>
@@ -329,23 +364,29 @@ export default function Booker() {
       </div>
 
       <div className="bk-col bk-apercu">
-        <div className="pill">Ce qui partira</div>
+        <div className="pill">What will go out</div>
         {!contact && (
-          <p className="bk-vide">Renseigne au moins le prénom et choisis un créneau.</p>
+          <p className="bk-vide">Enter at least the first name and pick a slot.</p>
         )}
 
         {contact && (
           <article className="bk-agenda">
-            <h4>Ton agenda · dès la réservation</h4>
+            <h4>{setter ? "The consultation" : "Your calendar · as soon as it's booked"}</h4>
             <p className="bk-objet">Consultation with {nomComplet || prenom}</p>
             <pre>
-              {[
-                `${heureParis(contact.debut)} chez toi, ${heure(contact.debut, fuseau)} chez lui.`,
-                "Calendrier Prospect Calls, notifications la veille et une heure avant.",
-                telephone
-                  ? `Une heure avant, tu l'appelles au ${numeroPropre(telephone)}.`
-                  : "Sans portable saisi, tu n'auras pas son numéro sous les yeux.",
-              ].join("\n")}
+              {(setter
+                ? [
+                    `${heure(contact.debut, fuseau)} for the lead, ${jourEtHeureChezMoi(contact.debut, monFuseau)} for you.`,
+                    "It goes on our founder's calendar. The founder runs the consultation.",
+                  ]
+                : [
+                    `${jourEtHeureChezMoi(contact.debut, monFuseau)} your time, ${heure(contact.debut, fuseau)} for the lead.`,
+                    "Prospect Calls calendar, notifications the day before and an hour before.",
+                    telephone
+                      ? `An hour before, you call him on ${numeroPropre(telephone)}.`
+                      : "Without a mobile number, you will not have his number in front of you.",
+                  ]
+              ).join("\n")}
             </pre>
           </article>
         )}
@@ -358,7 +399,7 @@ export default function Booker() {
               <>
                 <RenduEmail html={m.html} />
                 <details className="bk-texte">
-                  <summary>Version texte</summary>
+                  <summary>Text version</summary>
                   <pre>{m.texte}</pre>
                 </details>
               </>
@@ -371,10 +412,10 @@ export default function Booker() {
 
         {erreur && <p className="bk-erreur">{erreur}</p>}
         <button className="btn btn-primary bk-valider" disabled={!pret || envoi} onClick={reserver}>
-          {envoi ? "Réservation…" : "Réserver et lancer la séquence"}
+          {envoi ? "Booking…" : "Book and start the sequence"}
         </button>
         {!telephone && pret && (
-          <p className="bk-avert">Sans portable, seuls les emails partiront.</p>
+          <p className="bk-avert">Without a mobile number, only the emails will go out.</p>
         )}
       </div>
     </div>

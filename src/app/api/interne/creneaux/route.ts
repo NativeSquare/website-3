@@ -8,7 +8,7 @@ const VERSION_SLOTS = "2024-09-04";
 
 export async function GET(requete: Request) {
   if (!(await accesRequete(requete))) {
-    return NextResponse.json({ erreur: "acces refuse" }, { status: 401 });
+    return NextResponse.json({ erreur: "Access denied. Reload the page and enter the password." }, { status: 401 });
   }
 
   const cle = process.env.CAL_API_KEY;
@@ -16,7 +16,7 @@ export async function GET(requete: Request) {
   const evenement = process.env.CAL_EVENT_TYPE_SLUG;
   if (!cle || !utilisateur || !evenement) {
     return NextResponse.json(
-      { erreur: "CAL_API_KEY, CAL_USERNAME ou CAL_EVENT_TYPE_SLUG absent" },
+      { erreur: "Setup error: CAL_API_KEY, CAL_USERNAME or CAL_EVENT_TYPE_SLUG is missing." },
       { status: 500 },
     );
   }

@@ -21,23 +21,23 @@ export default function Entrer() {
       location.reload();
       return;
     }
-    setErreur("Mot de passe invalide.");
+    setErreur("Invalid password.");
   }
 
   return (
     <div className="bk-entrer">
       <form onSubmit={entrer}>
-        <h1>Booker</h1>
-        <p>Outil interne. Entre le mot de passe pour continuer.</p>
+        <h1>Booking</h1>
+        <p>Internal tool. Enter the password to continue.</p>
         <input
           type="password"
           value={motDePasse}
           onChange={(e) => setMotDePasse(e.target.value)}
-          placeholder="Mot de passe"
+          placeholder="Password"
           autoFocus
         />
         <button className="btn btn-primary" disabled={envoi || !motDePasse}>
-          {envoi ? "…" : "Entrer"}
+          {envoi ? "…" : "Enter"}
         </button>
         {erreur && <p className="bk-erreur">{erreur}</p>}
       </form>
