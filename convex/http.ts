@@ -189,6 +189,8 @@ http.route({
             lienVisio: lienVisio(p),
             /* Un deplacement ne rejoue pas ce qui est deja parti. */
             ancienCalUid: reprogramme ? p.rescheduleUid : undefined,
+            /* Comme une reservation de la setter : confirme d'emblee, sans « reply YES ». */
+            confirme: true,
           });
         }
       } catch (erreur) {
@@ -322,6 +324,7 @@ http.route({
           debut: invite.debut,
           lienVisio: invite.lienVisio,
           ancienCalUid: invite.ancienUid,
+          confirme: true,
         });
       } catch (erreur) {
         console.error("[calendly] sequence non posee", erreur);

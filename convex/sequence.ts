@@ -372,10 +372,14 @@ export const demarrerAuto = internalMutation({
     /* Present quand la reservation vient d'un deplacement : l'identifiant
        Cal.com de l'ancien rendez-vous. */
     ancienCalUid: v.optional(v.string()),
+    /* Depuis le 19/11/2026 le webhook passe `true` : un lead qui reserve seul suit la
+       meme sequence qu'une reservation de la setter (confirmation, mi-chemin,
+       30 minutes avant), sans « reply YES ». Sans lui : B1 et le no show risk. */
+    confirme: v.optional(v.boolean()),
   },
   returns: v.object({ etapes: v.array(v.string()) }),
-  handler: async (ctx, { sms, ancienCalUid, ...donnees }) => {
-    return await planifier(ctx, donnees, sms && !!donnees.telephone, ancienCalUid, false);
+  handler: async (ctx, { sms, ancienCalUid, confirme, ...donnees }) => {
+    return await planifier(ctx, donnees, sms && !!donnees.telephone, ancienCalUid, confirme === true);
   },
 });
 
