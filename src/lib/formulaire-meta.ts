@@ -16,6 +16,11 @@ export type LeadMeta = {
   consentSms: boolean;
   capacite?: string;
   zone?: string;
+  /* Les deux dernieres questions du formulaire du 20/11/2026 : « Are you the owner
+     of the company? » (devient `role`, que l'evenement Schedule envoye a Meta lit)
+     et « What does your company bring in per month? » (`chiffreAffaires`). */
+  role?: string;
+  chiffreAffaires?: string;
   /* « Meta instant form | ad: H1 question | form: ... » : ce que l'alerte Slack
      affiche a la place de la pub de la visite, qu'un lead Meta n'a pas. */
   origine: string;
@@ -41,6 +46,16 @@ function premier(brut: Record<string, unknown>, cles: string[]): string | undefi
     if (valeur) return valeur;
   }
   return undefined;
+}
+
+/* La reponse a « Are you the owner of the company? » est un oui ou un non, alors
+   que le Schedule envoye a Meta attend un role : `Owner` donne decision_maker = yes
+   (src/lib/lead-meta.ts). Toute autre reponse est gardee telle quelle. */
+function roleDepuisReponse(reponse: string | undefined): string | undefined {
+  if (!reponse) return undefined;
+  if (/^(yes|y|oui)\b/i.test(reponse)) return "Owner";
+  if (/^(no|non)\b/i.test(reponse)) return "Not the owner";
+  return reponse;
 }
 
 export function lireLeadMeta(brut: unknown): LeadMeta | null {
@@ -86,6 +101,8 @@ export function lireLeadMeta(brut: unknown): LeadMeta | null {
     consentSms: international !== undefined,
     capacite: premier(b, ["jobs_per_month", "capacite"]),
     zone: premier(b, ["area", "zip_code", "zone"]),
+    role: roleDepuisReponse(premier(b, ["owner", "is_owner", "role"])),
+    chiffreAffaires: premier(b, ["monthly_revenue", "revenue", "chiffre_affaires"]),
     origine,
   };
 }

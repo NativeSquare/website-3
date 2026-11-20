@@ -83,6 +83,14 @@ export const lead = internalAction({
         `Can take on: ${echapper(lead.capacite ?? "?")} | Area: ${echapper(lead.zone ?? "?")}`,
       );
     }
+    /* Le formulaire Meta pose deux questions de plus (proprietaire, chiffre
+       d'affaires). Le quiz du site, lui, les pose apres le contact et remplit aussi
+       `delai` : son bloc plus bas reste inchange. */
+    if (!general && !lead.delai && (lead.role || lead.chiffreAffaires)) {
+      lignes.push(
+        `Role: ${echapper(lead.role ?? "?")} | Revenue: ${echapper(lead.chiffreAffaires ?? "?")}`,
+      );
+    }
 
     if (args.moment !== "contact") {
       if (general && lead.activite) {
@@ -94,7 +102,7 @@ export const lead = internalAction({
           `Role: ${echapper(lead.role ?? "?")} | Company does: ${echapper(lead.activite)}` +
             (lead.siteWeb ? ` | Site: ${echapper(lead.siteWeb)}` : ""),
         );
-      } else if (lead.chiffreAffaires) {
+      } else if (lead.chiffreAffaires && lead.delai) {
         lignes.push(
           [
             `Revenue: ${echapper(lead.chiffreAffaires)}`,

@@ -13,6 +13,8 @@ export type LeadPourGhl = {
   telephone: string;
   capacite?: string;
   zone?: string;
+  role?: string;
+  chiffreAffaires?: string;
   origine?: string;
 };
 
@@ -53,6 +55,8 @@ export function noteGhl(lead: LeadPourGhl): string {
     lead.origine ? `Source: ${lead.origine}` : undefined,
     `Jobs per month: ${lead.capacite ?? "not given"}`,
     `Area: ${lead.zone ?? "not given"}`,
+    lead.role ? `Role: ${lead.role}` : undefined,
+    lead.chiffreAffaires ? `Monthly revenue: ${lead.chiffreAffaires}` : undefined,
   ]
     .filter(Boolean)
     .join("\n");
