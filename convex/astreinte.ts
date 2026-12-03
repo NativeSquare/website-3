@@ -1,6 +1,7 @@
 import { v } from "convex/values";
-import { internalAction } from "./_generated/server";
+import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { appeler, identifiants } from "./ghl";
 import { leadDeTest, lireJours, telephoneUS } from "../src/lib/relance";
 import {
@@ -119,13 +120,14 @@ async function messagesDuContact(jeton: string, lieu: string, contactId: string)
 }
 
 export const lancer = internalAction({
-  args: { leadId: v.id("leads") },
+  /* `essai` : lance a la main par `essai`, sur une fiche de test et meme astreinte eteinte. */
+  args: { leadId: v.id("leads"), essai: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, { leadId }): Promise<null> => {
-    if (process.env.ASTREINTE_ACTIVE !== "1") return null;
+  handler: async (ctx, { leadId, essai }): Promise<null> => {
+    if (!essai && process.env.ASTREINTE_ACTIVE !== "1") return null;
     const acces = identifiants();
     const lead = await ctx.runQuery(internal.leads.parId, { leadId });
-    if (!acces || !lead || !lead.ghlContactId || lead.variante === "general" || leadDeTest(lead)) return null;
+    if (!acces || !lead || !lead.ghlContactId || lead.variante === "general" || (!essai && leadDeTest(lead))) return null;
     if (!telephoneUS(lead.telephone)) {
       console.log("[astreinte] numero absent ou illisible, aucun appel", leadId);
       return null;
@@ -246,6 +248,53 @@ export const fallback = internalAction({
       }
     }
     return null;
+  },
+});
+
+/* Fiche de test : l'adresse @example.com l'ecarte des relances, de la cadence et
+   des listes d'appel. */
+const EMAIL_ESSAI = "essai-astreinte@example.com";
+
+export const creerFicheEssai = internalMutation({
+  args: { prenom: v.string(), telephone: v.string() },
+  returns: v.id("leads"),
+  handler: async (ctx, { prenom, telephone }) =>
+    await ctx.db.insert("leads", {
+      prenom,
+      telephone,
+      email: EMAIL_ESSAI,
+      origine: "TEST astreinte",
+      variante: "hvac",
+      statut: "complet",
+      jeton: "essai-astreinte",
+    }),
+});
+
+/* Essai de bout en bout avec un numero choisi : l'appel d'astreinte, puis Smith.ai.
+   Ni texto, ni Slack, ni Meta, ni carte. ASTREINTE_ACTIVE n'est pas requis, les
+   vrais leads restent hors jeu. La fiche HighLevel est creee sans les tags
+   « meta-ads », qui declencheraient les workflows des vrais leads.
+   A la main :  npx convex run astreinte:essai '{"telephone":"+1...","prenom":"..."}' */
+export const essai = internalAction({
+  args: { telephone: v.string(), prenom: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { telephone, prenom }): Promise<string> => {
+    const acces = identifiants();
+    const numero = telephoneUS(telephone);
+    if (!acces || !numero) return "HighLevel pas regle ou numero illisible";
+    const leadId: Id<"leads"> = await ctx.runMutation(internal.astreinte.creerFicheEssai, { prenom, telephone: numero });
+    const reponse = await appeler(acces.jeton, "POST", "/contacts/upsert", {
+      locationId: acces.lieu,
+      firstName: prenom,
+      email: EMAIL_ESSAI,
+      phone: numero,
+    });
+    await exiger(reponse.clone(), "contact");
+    const ghlContactId = ((await reponse.json()) as { contact?: { id?: string } }).contact?.id;
+    if (!ghlContactId) return "HighLevel : contact sans identifiant";
+    await ctx.runMutation(internal.leads.lierGhl, { leadId, ghlContactId });
+    await ctx.scheduler.runAfter(0, internal.astreinte.lancer, { leadId, essai: true });
+    return `essai lance (fiche ${leadId}, contact ${ghlContactId}), suivre avec : npx convex logs`;
   },
 });
 
