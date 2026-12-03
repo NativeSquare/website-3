@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { empreinte, NOM_COOKIE } from "../../../lib/interne";
+import { empreinte } from "../../../lib/interne";
+import { NOM_COOKIE, OPTIONS_SESSION } from "../../../lib/interne-session";
 
 /* Entree de la page interne : un mot de passe partage, pas de compte. Le cookie
    garde l'empreinte du mot de passe, jamais le mot de passe lui-meme. */
@@ -15,12 +16,6 @@ export async function POST(requete: Request) {
   }
 
   const reponse = NextResponse.json({ ok: true });
-  reponse.cookies.set(NOM_COOKIE, await empreinte(attendu), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: true,
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  reponse.cookies.set(NOM_COOKIE, await empreinte(attendu), OPTIONS_SESSION);
   return reponse;
 }

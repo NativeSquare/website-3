@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NOM_COOKIE, OPTIONS_SESSION } from "./app/lib/interne-session";
 
 /* Négociation de langue — « US par défaut, FR si France, et basta » (même URL,
    pas de /fr). En production Vercel pose x-vercel-ip-country ; en local il est
@@ -55,14 +56,34 @@ function versLeDomaineUS(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(cible, 308);
 }
 
+function estInterne(pathname: string): boolean {
+  return pathname === "/interne" || pathname.startsWith("/interne/");
+}
+
+/* Les pages /interne n'ont qu'une adresse, le .fr : un cookie ne suit pas d'un
+   domaine a l'autre, et ouvrir le .ai redemandait le mot de passe. */
+function versLInterneFR(request: NextRequest): NextResponse | null {
+  const host = (request.headers.get("host") ?? "").toLowerCase();
+  const { pathname, search } = request.nextUrl;
+  if (!estInterne(pathname) || (host !== HOTE_US && host !== `www.${HOTE_US}`)) return null;
+  return NextResponse.redirect(new URL(pathname + search, "https://nativesquare.fr"), 307);
+}
+
 export function proxy(request: NextRequest) {
-  const redirection = versLeDomaineUS(request);
+  const redirection = versLInterneFR(request) ?? versLeDomaineUS(request);
   if (redirection) return redirection;
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(NS_LOCALE_HEADER, detectLocale(request));
 
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  const reponse = NextResponse.next({ request: { headers: requestHeaders } });
+  /* La session /interne repart pour 30 jours a chaque visite. Le cookie n'est que
+     repose : sa validite reste verifiee par la page (lib/interne.ts). */
+  const session = request.cookies.get(NOM_COOKIE)?.value;
+  if (session && estInterne(request.nextUrl.pathname)) {
+    reponse.cookies.set(NOM_COOKIE, session, OPTIONS_SESSION);
+  }
+  return reponse;
 }
 
 export const config = {

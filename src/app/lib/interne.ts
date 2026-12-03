@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
+import { NOM_COOKIE } from "./interne-session";
 
 /* Acces a la page interne de reservation. Un mot de passe partage suffit : la
    page ne montre aucune donnee client, elle sert a creer un rendez-vous. */
 
-export const NOM_COOKIE = "ns_interne";
+export { NOM_COOKIE };
 
 export async function empreinte(valeur: string): Promise<string> {
   const brut = await crypto.subtle.digest(
