@@ -225,8 +225,12 @@ export const EMAIL_1 = (c: Contact, lien: Lien = SANS_SUIVI): Message => ({
   ].join("\n\n"),
 });
 
+/* Depuis le 02/12/2026 : le lien de la visio dans le texto de confirmation. Sans
+   lien (Cal.com n'en a pas donne), le texto est celui d'avant. */
 export const SMS_1 = (c: Contact, lien: Lien = SANS_SUIVI): Message => ({
-  texte: `Perfect, you're confirmed for ${rdv(c)}. I ask everyone I meet with to watch this short video beforehand, it'll make our time together a lot more productive (you can put it on 2x speed): ${lien("video")}\nSee you on ${rdv(c)}.`,
+  texte: c.lienVisio
+    ? `Perfect, you're confirmed for ${rdv(c)}. Here's the call link: ${c.lienVisio}\nI ask everyone I meet with to watch this short video beforehand, it'll make our time together a lot more productive (you can put it on 2x speed): ${lien("video")}\nSee you on ${rdv(c)}.`
+    : `Perfect, you're confirmed for ${rdv(c)}. I ask everyone I meet with to watch this short video beforehand, it'll make our time together a lot more productive (you can put it on 2x speed): ${lien("video")}\nSee you on ${rdv(c)}.`,
 });
 
 /* Mi-chemin : les deux one-pagers en liens, plus de pieces jointes. */

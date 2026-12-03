@@ -161,13 +161,16 @@ async function poserSuite(
   const maintenant = Date.now();
   const milieu = creation + (debut - creation) / 2;
 
+  /* Depuis le 02/12/2026 : la confirmation seulement. Plus de message de
+     mi-chemin (email2, sms2) ni de rappel 30 minutes avant (email3, sms3) : le
+     reste se fait a la main (demande d'Alexandre). Pour les reposer, remettre
+     les quatre lignes :
+       { etape: "email2", quand: milieu }, { etape: "sms2", quand: milieu },
+       { etape: "email3", quand: debut - TRENTE_MIN }, { etape: "sms3", quand: debut - TRENTE_MIN } */
+  void milieu;
   const plan: Array<{ etape: Etape; quand: number }> = [
     { etape: "email1", quand: maintenant },
     { etape: "sms1", quand: maintenant },
-    { etape: "email2", quand: milieu },
-    { etape: "sms2", quand: milieu },
-    { etape: "email3", quand: debut - TRENTE_MIN },
-    { etape: "sms3", quand: debut - TRENTE_MIN },
   ];
 
   const taches: Id<"_scheduled_functions">[] = [];
@@ -479,6 +482,33 @@ export const annuler = internalMutation({
   },
 });
 
+/* Pause : retire les messages pas encore partis (rappel de mi-chemin, rappel de
+   30 minutes), mais le rendez-vous reste valide et la sequence n'est pas marquee
+   annulee, contrairement a `annuler`. Rend la liste de ce qui a ete retire, pour
+   pouvoir le reposer :
+     npx convex run sequence:pauser '{"calUid":"..."}' */
+export const pauser = internalMutation({
+  args: { calUid: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { calUid }): Promise<string> => {
+    const sequence = await ctx.db
+      .query("sequences")
+      .withIndex("by_calUid", (q) => q.eq("calUid", calUid))
+      .unique();
+    if (!sequence) return "rien : sequence inconnue";
+    const retires: string[] = [];
+    for (const tache of sequence.taches) {
+      const fonction = await ctx.db.system.get("_scheduled_functions", tache);
+      if (fonction && fonction.state.kind === "pending") {
+        await ctx.scheduler.cancel(tache);
+        const etape = (fonction.args[0] as { etape?: string } | undefined)?.etape ?? "?";
+        retires.push(`${etape} (prevu ${new Date(fonction.scheduledTime).toISOString()})`);
+      }
+    }
+    return retires.length ? `retire : ${retires.join(", ")}` : "rien a retirer : plus aucun message en attente";
+  },
+});
+
 /* ----------------------------------------------------------------- envoi */
 
 export const journaliser = internalMutation({
@@ -552,6 +582,24 @@ export const envoyer = internalAction({
     };
 
     const canal: "email" | "sms" = etape.includes("sms") ? "sms" : "email";
+
+    /* Les adresses pour lesquelles Alexandre ne veut aucun message automatique
+       (variable SEQUENCE_MUETTE, separees par des virgules), quel que soit le
+       rendez-vous. Pour reactiver : retirer l'adresse de la variable. */
+    const muettes = (process.env.SEQUENCE_MUETTE ?? "")
+      .toLowerCase()
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean);
+    if (muettes.includes(sequence.email.trim().toLowerCase())) {
+      await ctx.runMutation(internal.sequence.journaliser, {
+        calUid, etape, canal,
+        destinataire: (canal === "sms" ? sequence.telephone : sequence.email) ?? "(inconnu)",
+        etat: "ignore",
+        erreur: "adresse mise en sourdine (SEQUENCE_MUETTE)",
+      });
+      return null;
+    }
 
     /* Chaque lien porte la campagne, le canal, le message (« b2-guide »,
        « b3-video », « midway-roofing », « rappel-video ») et `r`. Seuls les liens
