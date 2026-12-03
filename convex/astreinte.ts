@@ -38,6 +38,7 @@ import {
  *   ASTREINTE_SETTER_FIN (24), ASTREINTE_SETTER_JOURS (1-7),
  *   ASTREINTE_ALEXANDRE_DEBUT (7), ASTREINTE_ALEXANDRE_FIN (22, heure de Paris).
  * A la main :  npx convex run astreinte:quiMaintenant
+ *              npx convex run astreinte:testerSmith   (la cle, sans appel)
  */
 
 const TAG = "astreinte-appel";
@@ -245,6 +246,20 @@ export const fallback = internalAction({
       }
     }
     return null;
+  },
+});
+
+/* La cle est-elle acceptee par Smith.ai ? OPTIONS ne cree aucune demande d'appel.
+   Sans cle leur adresse repond 403 (verifie le 03/12/2026).
+   A la main :  npx convex run astreinte:testerSmith */
+export const testerSmith = internalAction({
+  args: {},
+  returns: v.string(),
+  handler: async (): Promise<string> => {
+    const cle = process.env.SMITH_API_KEY?.trim();
+    if (!cle) return "SMITH_API_KEY absente";
+    const reponse = await fetch(URL_SMITH, { method: "OPTIONS", headers: { Authorization: `token ${cle}` } });
+    return `${reponse.status} : ${(await reponse.text()).slice(0, 800)}`;
   },
 });
 
