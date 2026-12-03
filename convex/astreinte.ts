@@ -119,11 +119,14 @@ async function messagesDuContact(jeton: string, lieu: string, contactId: string)
   return messages;
 }
 
+const PERSONNE = v.union(v.literal("setter"), v.literal("alexandre"));
+
 export const lancer = internalAction({
-  /* `essai` : lance a la main par `essai`, sur une fiche de test et meme astreinte eteinte. */
-  args: { leadId: v.id("leads"), essai: v.optional(v.boolean()) },
+  /* `essai` : lance a la main par `essai`, sur une fiche de test et meme astreinte eteinte.
+     `forcer` : pendant un essai seulement, appeler cette personne quelle que soit l'heure. */
+  args: { leadId: v.id("leads"), essai: v.optional(v.boolean()), forcer: v.optional(PERSONNE) },
   returns: v.null(),
-  handler: async (ctx, { leadId, essai }): Promise<null> => {
+  handler: async (ctx, { leadId, essai, forcer }): Promise<null> => {
     if (!essai && process.env.ASTREINTE_ACTIVE !== "1") return null;
     const acces = identifiants();
     const lead = await ctx.runQuery(internal.leads.parId, { leadId });
@@ -133,7 +136,7 @@ export const lancer = internalAction({
       return null;
     }
 
-    const qui = quiEstDastreinte(Date.now(), reglages());
+    const qui = (essai && forcer) || quiEstDastreinte(Date.now(), reglages());
     const utilisateur = qui ? utilisateurDe(qui) : undefined;
     if (!utilisateur) {
       await ctx.scheduler.runAfter(0, internal.astreinte.fallback, {
@@ -274,11 +277,11 @@ export const creerFicheEssai = internalMutation({
    Ni texto, ni Slack, ni Meta, ni carte. ASTREINTE_ACTIVE n'est pas requis, les
    vrais leads restent hors jeu. La fiche HighLevel est creee sans les tags
    « meta-ads », qui declencheraient les workflows des vrais leads.
-   A la main :  npx convex run astreinte:essai '{"telephone":"+1...","prenom":"..."}' */
+   A la main :  npx convex run astreinte:essai '{"telephone":"+1...","prenom":"...","forcer":"setter"}' */
 export const essai = internalAction({
-  args: { telephone: v.string(), prenom: v.string() },
+  args: { telephone: v.string(), prenom: v.string(), forcer: v.optional(PERSONNE) },
   returns: v.string(),
-  handler: async (ctx, { telephone, prenom }): Promise<string> => {
+  handler: async (ctx, { telephone, prenom, forcer }): Promise<string> => {
     const acces = identifiants();
     const numero = telephoneUS(telephone);
     if (!acces || !numero) return "HighLevel pas regle ou numero illisible";
@@ -293,7 +296,7 @@ export const essai = internalAction({
     const ghlContactId = ((await reponse.json()) as { contact?: { id?: string } }).contact?.id;
     if (!ghlContactId) return "HighLevel : contact sans identifiant";
     await ctx.runMutation(internal.leads.lierGhl, { leadId, ghlContactId });
-    await ctx.scheduler.runAfter(0, internal.astreinte.lancer, { leadId, essai: true });
+    await ctx.scheduler.runAfter(0, internal.astreinte.lancer, { leadId, essai: true, forcer });
     return `essai lance (fiche ${leadId}, contact ${ghlContactId}), suivre avec : npx convex logs`;
   },
 });
