@@ -4,7 +4,7 @@
  * fiche du lead (page Tasks de GHL). Pur et sans reseau (convex/cadence.ts les
  * cree).
  *
- *   jour 0       l'alarme et la setter appellent tout de suite : pas de tache
+ *   jour 0       l'appel d'astreinte part tout de suite : pas de tache
  *   jours 1 a 7  deux tentatives par jour, soit trois appels : le matin un appel et
  *                un second tout de suite apres (double appel), l'apres-midi un appel
  *   jours 8 a 13 une tentative par jour, en double appel : deux appels

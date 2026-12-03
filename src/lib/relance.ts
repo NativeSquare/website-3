@@ -138,25 +138,10 @@ export function dansPlage(ts: number, tz: string, debut: number, fin: number, jo
   return jours.includes(jourDeDepart);
 }
 
-export type ReglagesAlarme = {
-  /* null : pas de setter, l'alarme est celle d'Alexandre seule. */
-  setter: { fuseau: string; debut: number; fin: number; jours: number[] } | null;
-  alexandre: { debut: number; fin: number };
-};
-
 /* Alexandre est de garde entre `debut` h et `fin` h, heure de Paris. */
 export function alexandreDeGarde(ts: number, debut = 7, fin = 21): boolean {
   const h = parties(ts, PARIS).heure;
   return debut > fin ? h >= debut || h < fin : h >= debut && h < fin;
-}
-
-/* Qui doit sonner pour un lead qui arrive maintenant. Pendant les heures de la
-   setter, elle seule ; sinon Alexandre s'il est de garde ; sinon personne. */
-export function destinataireAlarme(ts: number, r: ReglagesAlarme): "setter" | "alexandre" | null {
-  if (r.setter && dansPlage(ts, r.setter.fuseau, r.setter.debut, r.setter.fin, r.setter.jours)) {
-    return "setter";
-  }
-  return alexandreDeGarde(ts, r.alexandre.debut, r.alexandre.fin) ? "alexandre" : null;
 }
 
 /* Le jour suivant (jour civil au Pacifique) a `heure` h. */

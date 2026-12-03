@@ -287,6 +287,9 @@ export const pousserLead = internalAction({
       const contactId = await creerOuRetrouverContact(acces.jeton, acces.lieu, contactGhl(lead));
       await ctx.runMutation(internal.leads.lierGhl, { leadId, ghlContactId: contactId });
       console.log("[ghl] lead pousse", leadId, contactId);
+      /* L'appel d'astreinte (convex/astreinte.ts) part tout de suite, a cote. Sans
+         ASTREINTE_ACTIVE=1, il ne fait rien. */
+      await ctx.scheduler.runAfter(0, internal.astreinte.lancer, { leadId });
       /* Le texto d'abord, avant la note et la carte : c'est lui qui est presse.
          S'il echoue, il est retente a part (1 min et 5 min plus tard), sans
          repousser le contact. */

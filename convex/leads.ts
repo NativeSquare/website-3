@@ -102,9 +102,6 @@ export const contact = mutation({
       leadId,
       moment: "contact",
     });
-    /* La nuit d'Alexandre, son telephone sonne jusqu'a ce qu'il acquitte
-       (convex/alarme.ts). Elle ne regarde pas s'il va reserver. */
-    await ctx.scheduler.runAfter(0, internal.alarme.reveiller, { leadId });
     /* Depuis le 19/11/2026, plus de relance automatique : le texto instantane part des
        que le contact est dans HighLevel, le reste du suivi se fait a la main (la
        setter, des taches GHL). Le formulaire general n'a pas de fiche HighLevel. */
@@ -178,7 +175,6 @@ export const depuisMeta = internalMutation({
       leadId,
       moment: "contact",
     });
-    await ctx.scheduler.runAfter(0, internal.alarme.reveiller, { leadId });
     /* Le lead du formulaire Meta entre aussitot dans HighLevel (convex/ghl.ts), et
        reçoit le texto instantane. Pas de relance automatique (depuis le 19/11/2026). */
     await ctx.scheduler.runAfter(0, internal.ghl.pousserLead, { leadId });

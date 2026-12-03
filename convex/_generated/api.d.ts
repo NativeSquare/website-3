@@ -8,8 +8,8 @@
  * @module
  */
 
-import type * as alarme from "../alarme.js";
 import type * as appels from "../appels.js";
+import type * as astreinte from "../astreinte.js";
 import type * as cadence from "../cadence.js";
 import type * as calendly from "../calendly.js";
 import type * as crons from "../crons.js";
@@ -33,8 +33,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  alarme: typeof alarme;
   appels: typeof appels;
+  astreinte: typeof astreinte;
   cadence: typeof cadence;
   calendly: typeof calendly;
   crons: typeof crons;
