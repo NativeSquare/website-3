@@ -1,0 +1,24 @@
+/* Le one-pager HVAC (/hvac-one-pager). Reprend les cartes et les couleurs de
+   /cases (cas.css) ; ne definit que ce qui lui est propre. */
+
+.hop-steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.hop-step{background:#fff;border:1px solid var(--gray-90);border-radius:14px;padding:16px 18px 18px;box-shadow:var(--shadow-tile)}
+.hop-num{display:inline-grid;place-items:center;width:26px;height:26px;margin-bottom:10px;border-radius:50%;
+  background:var(--ink);color:#fff;font-size:13px;font-weight:500}
+.hop-step h2{margin:0 0 6px;font-family:var(--font-title);font-weight:500;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
+.hop-step p{margin:0;font-size:14px;line-height:1.45;color:var(--gray-40)}
+
+.hop-prevoir{margin:14px 0 0;padding-top:12px;border-top:1px solid #F0EFEE;font-size:13.5px;line-height:1.45;color:var(--gray-40)}
+
+.hop-vite{background:var(--hero, #F7F5F3);border:1px solid var(--gray-90);border-radius:16px;padding:16px 20px 17px}
+.hop-vite h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-family:var(--font-title);font-weight:500;
+  font-size:17px;letter-spacing:-.02em;color:var(--ink)}
+.hop-vite p{margin:0;max-width:680px;font-size:14.5px;line-height:1.5;color:#1F1E1E}
+.hop-vite sup{font-size:.7em;color:var(--gray-40)}
+
+.hop-note{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--gray-50)}
+.hop-note a{color:inherit;text-decoration:underline}
+
+@media (max-width:720px){
+  .hop-steps{grid-template-columns:1fr}
+}
