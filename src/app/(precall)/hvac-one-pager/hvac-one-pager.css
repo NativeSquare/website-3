@@ -1,35 +1,139 @@
-/* Le one-pager HVAC (/hvac-one-pager). Reprend les cartes et les couleurs de
-   /cases (cas.css) ; ne definit que ce qui lui est propre. */
+/* Le one-pager HVAC (/hvac-one-pager) : la fiche du parcours (call-assets/parcours-lead-v3),
+   en colonnes pour un telephone. Memes couleurs, meme police condensee, memes pastilles. */
 
-.hop-steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.hop-step{background:#fff;border:1px solid var(--gray-90);border-radius:14px;padding:16px 18px 18px;box-shadow:var(--shadow-tile)}
-.hop-num{display:inline-grid;place-items:center;width:26px;height:26px;margin-bottom:10px;border-radius:50%;
-  background:var(--ink);color:#fff;font-size:13px;font-weight:500}
-.hop-step h2{margin:0 0 6px;font-family:var(--font-title);font-weight:500;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
-.hop-step p{margin:0;font-size:14px;line-height:1.45;color:var(--gray-40)}
+.hop{--ink:#10141C;--gray:#667085;--teal:#12AE9F;--teal-d:#0B8A7E;--teal-l:#DCF5F0;--panel:#F1F3F8;--yl:#FFE9A8;
+  --fc:var(--hop-fc),'Arial Narrow',sans-serif;--fs:var(--font-inter),system-ui,sans-serif;
+  padding:92px 20px 64px;background:#fff;color:var(--ink);font-family:var(--fs);-webkit-font-smoothing:antialiased}
+.hop-in{max-width:1080px;margin:0 auto;display:grid;gap:18px}
+.hop-ic{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hop-arrow{width:22px;height:22px;flex:none;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
-.hop-prevoir{margin:14px 0 0;padding-top:12px;border-top:1px solid #F0EFEE;font-size:13.5px;line-height:1.45;color:var(--gray-40)}
+/* ---- le resultat, en haut ---- */
+.hop-dream{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:center;background:var(--ink);color:#fff;border-radius:36px;padding:44px}
+.hop-kick{margin:0 0 14px;font:600 18px var(--fc);letter-spacing:.08em;text-transform:uppercase;color:#4FE0CF}
+.hop-dream h1{margin:0;font:700 clamp(46px,7.4vw,86px)/.98 var(--fc);text-transform:uppercase}
+.hop-dream h1 em{font-style:normal;color:#4FE0CF}
+.hop-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.hop-legend span{border-radius:99px;padding:9px 18px;font:700 16px var(--fc);text-transform:uppercase}
+.hop-leg-a{background:var(--teal-l);color:var(--teal-d)}
+.hop-leg-b{background:var(--yl);color:var(--ink)}
+.hop-cal{background:#fff;border-radius:26px;padding:20px 20px 22px}
+.hop-days,.hop-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.hop-days span{text-align:center;font:700 15px var(--fc);color:var(--gray);padding-bottom:10px}
+.hop-slots{grid-auto-rows:36px}
+.hop-slots i{border-radius:10px;background:#EEF0F5}
+.hop-slots i.j{background:var(--teal);animation:hop-pop 6s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes hop-pop{0%{opacity:.15;transform:scale(.9)}15%,90%{opacity:1;transform:scale(1)}100%{opacity:.15;transform:scale(.9)}}
 
-.hop-vite{background:var(--hero, #F7F5F3);border:1px solid var(--gray-90);border-radius:16px;padding:16px 20px 17px}
-.hop-vite h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-family:var(--font-title);font-weight:500;
-  font-size:17px;letter-spacing:-.02em;color:var(--ink)}
-.hop-vite p{margin:0;max-width:680px;font-size:14.5px;line-height:1.5;color:#1F1E1E}
-.hop-vite sup{font-size:.7em;color:var(--gray-40)}
+/* ---- les panneaux ---- */
+.hop-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.hop-panel{display:flex;flex-direction:column;gap:18px;background:var(--panel);border-radius:32px;padding:26px 26px 24px}
+.hop-top{display:flex;align-items:center;gap:16px}
+.hop-no{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--teal);color:#fff;font:700 28px var(--fc)}
+.hop-top h2{margin:0;font:700 32px/1 var(--fc);text-transform:uppercase}
+.hop-top p{margin:5px 0 0;font:600 18px/1.15 var(--fc);color:var(--teal-d)}
+.hop-punch{margin:auto 0 0;padding-top:4px;text-align:center;font:700 30px/1.1 var(--fc)}
+.hop-cap{margin:0;text-align:center;font:700 19px/1.25 var(--fc)}
+.hop-fine{margin:-6px 0 0;text-align:center;font:500 13px var(--fs);color:var(--gray)}
+.hop-fine sup,.hop-note sup{font-size:.75em}
 
-.hop-note{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--gray-50)}
+/* cases de couleur */
+.hop-b{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:18px;padding:12px 12px;
+  font:700 18px/1.1 var(--fc);text-transform:uppercase}
+.hop-b small{display:block;margin-top:5px;font:500 13px/1.3 var(--fs);text-transform:none}
+.hop-g0{background:#DFE3EA}.hop-g1{background:#BDECE4}.hop-g2{background:#8FDDD1}.hop-g3{background:var(--teal);color:#fff}
+.hop-dk{background:var(--ink);color:#fff}
+.hop-teal{color:#4FE0CF;font-size:24px}
+.hop-flow{display:flex;align-items:stretch;gap:6px}
+.hop-flow>.hop-b{flex:1;min-width:0;min-height:110px}
+.hop-flow>.hop-arrow{align-self:center}
+
+/* 1 · sources de leads */
+.hop-src-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hop-src{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;padding:10px 6px;background:#fff;border-radius:20px;
+  text-align:center;font:700 15px/1.1 var(--fc);text-transform:uppercase}
+.hop-src .hop-ic{width:34px;height:34px;color:var(--teal-d)}
+.hop-lead-row{display:flex;flex-direction:column;align-items:center;gap:10px}
+.hop-lead-row .hop-arrow{transform:rotate(90deg)}
+.hop-lead{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:var(--ink);color:#fff;font:700 30px var(--fc);
+  box-shadow:0 0 0 12px rgba(18,174,159,.25)}
+
+/* 2 · lecteur */
+.hop-player{display:flex;align-items:center;gap:16px;background:var(--ink);color:#fff;border-radius:99px;padding:10px 26px 10px 10px}
+.hop-player button{flex:none;display:grid;place-items:center;width:62px;height:62px;border:0;border-radius:50%;background:var(--teal);cursor:pointer;transition:transform .15s}
+.hop-player button:hover{transform:scale(1.06)}
+.hop-player button svg{width:28px;height:28px;fill:#fff}
+.hop-pinfo{flex:1;min-width:0}
+.hop-ptitle{display:flex;justify-content:space-between;align-items:baseline;font:700 22px var(--fc);text-transform:uppercase}
+.hop-ptitle span{font:500 14px var(--fs);color:#AEB4C0;font-variant-numeric:tabular-nums;text-transform:none}
+.hop-wave{display:flex;align-items:center;gap:2px;height:30px;margin-top:4px;cursor:pointer}
+.hop-wave i{flex:1;min-width:0;border-radius:3px;background:#4A5060}
+.hop-wave i.done{background:#4FE0CF}
+
+/* 3 · nurture */
+.hop-nurt{display:grid;grid-template-columns:1fr auto 1.15fr auto 1fr;gap:6px;align-items:center}
+.hop-col{display:grid;gap:8px}
+.hop-col .hop-b{min-height:84px}
+.hop-nurt>.hop-b{min-height:176px}
+.hop-msgs{display:flex;gap:6px;margin-top:10px}
+.hop-msgs .hop-ic{width:24px;height:24px;color:var(--ink);animation:hop-msg 4s ease-in-out infinite}
+.hop-msgs .hop-ic:nth-child(2){animation-delay:.5s}.hop-msgs .hop-ic:nth-child(3){animation-delay:1s}.hop-msgs .hop-ic:nth-child(4){animation-delay:1.5s}
+@keyframes hop-msg{0%,100%{opacity:.35}35%{opacity:1}}
+
+/* 4 · reactivation */
+.hop-react{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.hop-dots{display:grid;grid-template-columns:repeat(5,34px);gap:12px}
+.hop-dots i{width:34px;height:34px;border-radius:50%;background:#9AA1AE;animation:hop-wake 7s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes hop-wake{0%,30%{background:#9AA1AE;transform:scale(1)}40%{transform:scale(1.16)}50%,85%{background:var(--teal);transform:scale(1)}100%{background:#9AA1AE}}
+.hop-react .hop-b{align-items:flex-start;text-align:left;padding:18px 20px;min-height:150px}
+.hop-react .hop-b small{font-size:14px;margin-top:10px;line-height:1.4}
+
+/* 5 · avis */
+.hop-stars{margin-top:6px;color:#F2A900;font-size:15px;letter-spacing:2px;line-height:1}
+
+/* qui fait quoi */
+.hop-who{display:grid;gap:12px;align-content:stretch}
+.hop-who>div{border-radius:32px;padding:24px 28px}
+.hop-who h3{margin:0 0 10px;font:700 30px var(--fc);text-transform:uppercase}
+.hop-who ul{list-style:none;margin:0;padding:0;font:600 22px/1.5 var(--fc)}
+.hop-who-a{background:var(--ink);color:#fff}
+.hop-who-a h3{color:#4FE0CF}
+.hop-who-b{background:var(--yl);color:var(--ink)}
+
+.hop-note{margin:6px 0 0;font:400 12px/1.5 var(--fs);color:#98A2B3}
 .hop-note a{color:inherit;text-decoration:underline}
 
-@media (max-width:720px){
-  .hop-steps{grid-template-columns:1fr}
+@media (prefers-reduced-motion:reduce){
+  .hop *{animation:none!important}
+  .hop-slots i.j{opacity:1}
 }
 
-/* « Enregistrer en PDF » : une seule page Letter, trois colonnes, sans le pied legal. */
+@media (max-width:900px){
+  .hop-dream{grid-template-columns:1fr;padding:30px 24px;gap:26px}
+  .hop-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .hop{padding:84px 14px 48px}
+  .hop-panel{padding:22px 18px 20px;border-radius:26px}
+  .hop-flow,.hop-nurt{display:flex;flex-direction:column;align-items:stretch}
+  .hop-flow>.hop-arrow,.hop-nurt>.hop-arrow{align-self:center;transform:rotate(90deg)}
+  .hop-flow>.hop-b,.hop-nurt>.hop-b{min-height:60px}
+  .hop-react{grid-template-columns:1fr;justify-items:center}
+  .hop-react .hop-b{align-self:stretch}
+  .hop-top h2{font-size:28px}
+  .hop-who ul{font-size:20px}
+}
+
+/* « Enregistrer en PDF » : une seule page, a la largeur de l ecran, sans le pied legal. */
 @media print{
-  @page{size:Letter;margin:.4in}
+  @page{size:1160px 2170px;margin:0}
   .bc-footer{display:none}
-  .cas-section{padding:72px 0 0}
-  .cas-page{zoom:.8}
-  .hop-steps{grid-template-columns:repeat(3,1fr)}
-  .cas-cols{grid-template-columns:1fr 1fr}
-  .hop-step,.cas-box,.hop-vite{break-inside:avoid}
+  .hop{padding:72px 40px 40px}
+  .hop-dream{grid-template-columns:1.1fr 1fr;padding:44px;gap:36px}
+  .hop-grid{grid-template-columns:1fr 1fr}
+  .hop-panel,.hop-who>div,.hop-dream{break-inside:avoid}
+  .hop-slots i.j{animation:none;opacity:1}
+  .hop-dots i{animation:none}
+  .hop-dots i:nth-child(3n){background:var(--teal)}
+  .hop-msgs .hop-ic{animation:none}
 }

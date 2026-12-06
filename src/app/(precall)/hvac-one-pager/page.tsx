@@ -1,175 +1,290 @@
 import type { Metadata } from "next";
+import { Roboto_Condensed } from "next/font/google";
 import SansParametres from "../components/SansParametres";
-import "../cases/cas.css";
+import LecteurDemo from "./LecteurDemo";
 import "./hvac-one-pager.css";
 
-/* Le one-pager HVAC (06/12/2026) : une page, pour les patrons HVAC qui ont
-   deja un rendez-vous et qui veulent comprendre, sans video, ce que NativeSquare
-   fait pour eux. Il part par texto, apres l'appel de confirmation.
+/* Le one-pager HVAC (06/12/2026) : la fiche du parcours qu'on montre a chaque
+   discovery call, mise en page web et tournee vers ce que le patron y gagne.
+   Source : atlas/agence/mentorat-angelo/call-assets/parcours-lead-v3-2026-11-27.html
+   (memes etapes, memes phrases d'accroche, meme demo audio).
 
-   Il ne montre aucun cas client : on n'a pas encore de resultat HVAC a citer.
-   Les reponses viennent de ce que les deux premiers prospects ont demande au
-   telephone (mer. 02/12 et jeu. 03/12). Rien sur le prix ni sur les resultats.
-
-   Non indexee et absente du menu : on n'y arrive que par le lien d'un texto.
-   `SansParametres` ne garde que les utm que pose le texto (utm_content = un code
-   opaque par prospect), pour savoir qui l'ouvre sans mettre de nom dans l'URL. */
+   Il part par texto aux patrons qui ont deja reserve. Aucun prix, aucun chiffre
+   de resultat, aucun cas client. Non indexee et absente du menu : on n'y arrive
+   que par un lien. `SansParametres` ne garde que les utm du texto (utm_content =
+   un code muet par prospect), pour savoir qui l'ouvre sans mettre de nom dans l'URL. */
 
 export const metadata: Metadata = {
-  title: "What we do for an HVAC company · NativeSquare",
+  title: "Your growth plan · NativeSquare",
   robots: { index: false, follow: false },
 };
 
-const ETAPES = [
-  {
-    titre: "We find the homeowners",
-    texte:
-      "We run ads for your company in your area. The people who respond are asking for HVAC work right now.",
-  },
-  {
-    titre: "We talk to them first",
-    texte:
-      "Every homeowner who responds hears from us within minutes. We find out what's going on and whether it's a real job, and if you want, we send the estimate.",
-  },
-  {
-    titre: "You show up",
-    texte:
-      "The good ones land on your calendar with what they need. You spend your time with homeowners who are ready to pay and fit your criteria.",
-  },
-];
+const condense = Roboto_Condensed({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--hop-fc",
+});
 
-const REPONSES = [
-  {
-    q: "Do you already have leads to give me?",
-    r: "No. There's no list. We run the ads for your company, and the homeowners who respond come to you.",
-  },
-  {
-    q: "Do I have to answer the phone?",
-    r: "Not for new homeowners, they talk to us first. If we need something only you can answer, we transfer the call to you.",
-  },
-  {
-    q: "Does anyone have to film me or visit my job site?",
-    r: "No. Nobody comes to your site.",
-  },
-  {
-    q: "Why all the questions about my business?",
-    r: "What we build depends on your area and on how many jobs you want to take on. We can't say what would work without knowing that.",
-  },
-];
-
-const SUR_LAPPEL = [
-  "Thirty minutes on video. The link is in your confirmation text and email.",
-  "You tell me where your leads come from today and what happens to them, which area you work, and how many jobs you'd take on.",
-  "I show you how it would run for your company, and you decide if it's a fit.",
-];
-
-function Croisillons() {
-  return (
+const ICONES = {
+  pin: (
     <>
-      <i className="x tl" />
-      <i className="x tr" />
-      <i className="x bl" />
-      <i className="x br" />
+      <path d="M12 21s7-6.2 7-11.2a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" />
+      <circle cx="12" cy="10" r="2.5" />
     </>
+  ),
+  mega: (
+    <>
+      <path d="M3 10v4h4l8 5V5l-8 5H3z" />
+      <path d="M18.5 9a4.5 4.5 0 0 1 0 6" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M21 21l-4.5-4.5" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18" />
+    </>
+  ),
+  cam: (
+    <>
+      <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6" />
+      <path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M17.5 14.3c2.3.6 3.7 2.6 4 5.7" />
+    </>
+  ),
+  chat: <path d="M4 5h16v11H10l-6 4z" />,
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 7 9-7" />
+    </>
+  ),
+} as const;
+
+function Ic({ n }: { n: keyof typeof ICONES }) {
+  return (
+    <svg className="hop-ic" viewBox="0 0 24 24" aria-hidden="true">
+      {ICONES[n]}
+    </svg>
   );
 }
 
+function Fleche() {
+  return (
+    <svg className="hop-arrow" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 12h15M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function Tete({ n, titre, sous }: { n: number; titre: string; sous: string }) {
+  return (
+    <div className="hop-top">
+      <span className="hop-no">{n}</span>
+      <div>
+        <h2>{titre}</h2>
+        <p>{sous}</p>
+      </div>
+    </div>
+  );
+}
+
+const SOURCES: { n: keyof typeof ICONES; t: string }[] = [
+  { n: "mega", t: "Meta Ads" },
+  { n: "search", t: "Google Ads" },
+  { n: "pin", t: "Google profile" },
+  { n: "globe", t: "Website + SEO" },
+  { n: "cam", t: "Content" },
+  { n: "users", t: "Referrals" },
+];
+
+/* Les cases du calendrier : celles qui s'allument, comme dans le parcours. */
+const JOURS = [0, 2, 3, 6, 8, 9, 10, 12, 14, 15, 17, 18, 21, 23];
+
 export default function HvacOnePagerPage() {
   return (
-    <>
+    <div className={`hop ${condense.variable}`}>
       <SansParametres />
 
-      <section className="cas-section">
-        <article className="cas-page">
-          <p className="cas-pill">For HVAC owners</p>
-          <h1>What we do for an HVAC company</h1>
-          <p className="cas-sub">
-            We run ads for your company, talk to every homeowner who responds, and put
-            the good ones on your calendar.
-          </p>
-
-          <ol className="hop-steps">
-            {ETAPES.map((e, i) => (
-              <li key={e.titre} className="hop-step corners">
-                <Croisillons />
-                <span className="hop-num">{i + 1}</span>
-                <h2>{e.titre}</h2>
-                <p>{e.texte}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="cas-cols">
-            <div className="cas-box cas-built corners">
-              <Croisillons />
-              <h2>
-                <span className="cas-dot" />
-                Straight answers
-              </h2>
-              <ul>
-                {REPONSES.map((x) => (
-                  <li key={x.q}>
-                    <div>
-                      <b>{x.q}</b>
-                      <span>{x.r}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="cas-box corners">
-              <Croisillons />
-              <h2>
-                <span className="cas-dot" />
-                On our call
-              </h2>
-              <ul>
-                {SUR_LAPPEL.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-              <p className="hop-prevoir">
-                Have a rough idea of these numbers: the average ticket on a small job and on
-                a big one, calls a day, and calls you miss.
-              </p>
+      <div className="hop-in">
+        <section className="hop-dream">
+          <div>
+            <p className="hop-kick">Your growth plan</p>
+            <h1>
+              A calendar full of <em>qualified customers.</em>
+            </h1>
+            <div className="hop-legend">
+              <span className="hop-leg-a">We bring you qualified customers</span>
+              <span className="hop-leg-b">You close and do the job</span>
             </div>
           </div>
+          <div className="hop-cal" aria-hidden="true">
+            <div className="hop-days">
+              {["MON", "TUE", "WED", "THU", "FRI"].map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
+            <div className="hop-slots">
+              {Array.from({ length: 25 }, (_, i) =>
+                JOURS.includes(i) ? (
+                  <i
+                    key={i}
+                    className="j"
+                    style={{ ["--d" as string]: `${JOURS.indexOf(i) * 0.12}s` }}
+                  />
+                ) : (
+                  <i key={i} />
+                ),
+              )}
+            </div>
+          </div>
+        </section>
 
-          <div className="hop-vite corners">
-            <Croisillons />
-            <h2>
-              <span className="cas-dot" />
-              How fast you call back matters
-            </h2>
-            <p>
-              Harvard Business Review looked at how fast companies answer online leads, and
-              most are too slow. The researcher behind it says to call within 5 minutes.
-              After about 30 minutes, the lead is almost dead.<sup>1</sup>
+        <div className="hop-grid">
+          <section className="hop-panel">
+            <Tete n={1} titre="Get found" sous="More homeowners asking for you" />
+            <div className="hop-src-grid">
+              {SOURCES.map((s) => (
+                <div key={s.t} className="hop-src">
+                  <Ic n={s.n} />
+                  {s.t}
+                </div>
+              ))}
+            </div>
+            <div className="hop-lead-row">
+              <Fleche />
+              <span className="hop-lead">Lead</span>
+            </div>
+            <p className="hop-punch">Homeowners find you.</p>
+          </section>
+
+          <section className="hop-panel">
+            <Tete n={2} titre="Speed to lead" sous="Every new lead hears back in minutes" />
+            <div className="hop-flow">
+              <div className="hop-b hop-g0">Lead comes in</div>
+              <Fleche />
+              <div className="hop-b hop-g1">Called in minutes</div>
+              <Fleche />
+              <div className="hop-b hop-g2">Qualified</div>
+              <Fleche />
+              <div className="hop-b hop-g3">Booked on your calendar</div>
+            </div>
+            <LecteurDemo src="/precall/demo-appel-house-restoration.m4a" />
+            <p className="hop-fine">
+              After about 30 minutes, a lead is almost dead.<sup>1</sup>
             </p>
-          </div>
+            <p className="hop-punch">First to call wins.</p>
+          </section>
 
-          <p className="hop-note">
-            <sup>1</sup> J. Oldroyd, K. McElheran, D. Elkington,{" "}
-            <a
-              href="https://scholarsarchive.byu.edu/facpub/9711"
-              target="_blank"
-              rel="noreferrer"
-            >
-              The Short Life of Online Sales Leads
-            </a>
-            , Harvard Business Review, 2011. Summary in{" "}
-            <a
-              href="https://www.cbsnews.com/news/online-sales-leads-how-long-are-they-hot/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              CBS MoneyWatch
-            </a>
-            , 2010.
-          </p>
-        </article>
-      </section>
-    </>
+          <section className="hop-panel">
+            <Tete n={3} titre="Nurture" sous="Leads and estimates don't go cold" />
+            <div className="hop-nurt">
+              <div className="hop-col">
+                <div className="hop-b hop-g0">Not ready yet</div>
+                <div className="hop-b hop-g0">Estimate still open</div>
+              </div>
+              <Fleche />
+              <div className="hop-b hop-g1">
+                Follow-up
+                <span className="hop-msgs">
+                  <Ic n="chat" />
+                  <Ic n="mail" />
+                  <Ic n="chat" />
+                  <Ic n="mail" />
+                </span>
+              </div>
+              <Fleche />
+              <div className="hop-b hop-g3">Back on your calendar</div>
+            </div>
+            <p className="hop-punch">No lead gets forgotten.</p>
+          </section>
+
+          <section className="hop-panel">
+            <Tete n={4} titre="Reactivation" sous="Jobs hiding in your old list" />
+            <div className="hop-react">
+              <div className="hop-dots" aria-hidden="true">
+                {Array.from({ length: 20 }, (_, i) => (
+                  <i key={i} style={{ ["--d" as string]: `${((i * 7) % 20) * 0.13}s` }} />
+                ))}
+              </div>
+              <div className="hop-b hop-dk">
+                <span className="hop-teal">Same system</span>
+                <small>Contacts each one with a reason to come back and books those who say yes.</small>
+              </div>
+            </div>
+            <p className="hop-cap">Old leads, unsold estimates, past customers</p>
+            <p className="hop-punch">Money you already paid for.</p>
+          </section>
+
+          <section className="hop-panel">
+            <Tete n={5} titre="Reviews and referrals" sous="After every job" />
+            <div className="hop-flow">
+              <div className="hop-b hop-g0">Job done</div>
+              <Fleche />
+              <div className="hop-b hop-g1">
+                One-tap review
+                <span className="hop-stars" aria-hidden="true">
+                  ★★★★★
+                </span>
+              </div>
+              <Fleche />
+              <div className="hop-b hop-g2">
+                Referral link<small>shared with a friend</small>
+              </div>
+              <Fleche />
+              <div className="hop-b hop-g3">New lead, new job</div>
+            </div>
+            <p className="hop-punch">Each job brings the next one.</p>
+          </section>
+
+          <section className="hop-who">
+            <div className="hop-who-a">
+              <h3>We run</h3>
+              <ul>
+                <li>Bringing in leads</li>
+                <li>Fast follow-up</li>
+                <li>Qualifying them</li>
+                <li>Nurture and reactivation</li>
+                <li>Reviews and referrals</li>
+              </ul>
+            </div>
+            <div className="hop-who-b">
+              <h3>Your part</h3>
+              <ul>
+                <li>Close the deal</li>
+                <li>Do great work</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <p className="hop-note">
+          <sup>1</sup> J. Oldroyd, K. McElheran, D. Elkington,{" "}
+          <a href="https://scholarsarchive.byu.edu/facpub/9711" target="_blank" rel="noreferrer">
+            The Short Life of Online Sales Leads
+          </a>
+          , Harvard Business Review, 2011. Summary in{" "}
+          <a
+            href="https://www.cbsnews.com/news/online-sales-leads-how-long-are-they-hot/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            CBS MoneyWatch
+          </a>
+          , 2010.
+        </p>
+      </div>
+    </div>
   );
 }
