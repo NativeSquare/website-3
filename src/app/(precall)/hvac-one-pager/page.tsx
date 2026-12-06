@@ -149,16 +149,6 @@ export default function HvacOnePagerPage() {
             </p>
           </div>
 
-          <footer className="cas-sign">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/precall/alexandre.png" alt="" width={46} height={46} />
-            <div>
-              <b>Alex</b> · Growth manager at NativeSquare
-              <br />
-              A question before our call? Just text me back.
-            </div>
-          </footer>
-
           <p className="hop-note">
             <sup>1</sup> J. Oldroyd, K. McElheran, D. Elkington,{" "}
             <a

@@ -22,3 +22,14 @@
 @media (max-width:720px){
   .hop-steps{grid-template-columns:1fr}
 }
+
+/* « Enregistrer en PDF » : une seule page Letter, trois colonnes, sans le pied legal. */
+@media print{
+  @page{size:Letter;margin:.4in}
+  .bc-footer{display:none}
+  .cas-section{padding:72px 0 0}
+  .cas-page{zoom:.8}
+  .hop-steps{grid-template-columns:repeat(3,1fr)}
+  .cas-cols{grid-template-columns:1fr 1fr}
+  .hop-step,.cas-box,.hop-vite{break-inside:avoid}
+}
