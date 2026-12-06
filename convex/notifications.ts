@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { heure, heureParis, jour } from "../src/lib/sequence-messages";
+import { lignesAttribution } from "../src/lib/attribution-ghl";
 
 /**
  * L'alerte Slack de chaque lead : quand il laisse ses coordonnees, quand il a
@@ -127,6 +128,33 @@ export const lead = internalAction({
     );
 
     await poster(webhook, lignes);
+    return null;
+  },
+});
+
+/**
+ * La pub d'un lead du formulaire Meta, en un second message juste apres son alerte
+ * (06/12/2026). L'alerte part des l'arrivee du lead et ne sait que « form: via GHL » ;
+ * la pub se lit ensuite sur la fiche HighLevel (convex/ghl.ts, `lireAttribution`).
+ * L'alerte du lead n'est pas modifiee. Un echec ici est seulement journalise.
+ */
+export const attributionDuLead = internalAction({
+  args: { leadId: v.id("leads") },
+  returns: v.null(),
+  handler: async (ctx, { leadId }) => {
+    const webhook = process.env.SLACK_LEADS_WEBHOOK;
+    if (!webhook) {
+      console.log("[slack] SLACK_LEADS_WEBHOOK absent : pub du lead non envoyee");
+      return null;
+    }
+    const fiche = await ctx.runQuery(internal.leads.parId, { leadId });
+    if (!fiche?.attribution) return null;
+    const nom = [fiche.prenom, fiche.nom].filter(Boolean).join(" ");
+    try {
+      await poster(webhook, lignesAttribution(nom, fiche.attribution).map(echapper));
+    } catch (erreur) {
+      console.error("[slack] pub du lead non envoyee", leadId, erreur);
+    }
     return null;
   },
 });

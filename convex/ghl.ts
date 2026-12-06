@@ -7,6 +7,7 @@ import { leadDeTest, telephoneUS } from "../src/lib/relance";
 import { premierTexto } from "../src/lib/premier-texto";
 import { envoyerSmsGhl } from "./envoi";
 import { contactGhl, noteGhl, type ContactGhl, type LeadPourGhl } from "../src/lib/ghl-contact";
+import { attributionDeContact } from "../src/lib/attribution-ghl";
 import {
   etapeDeReprise,
   NOM_ETAPE,
@@ -55,6 +56,9 @@ const ESSAIS_MAX = 3;
 const ATTENTES_MS = [60 * 1000, 5 * 60 * 1000];
 /* Le premier texto presse : on le retente vite (15 s, puis 1 min). */
 const ATTENTES_SMS_MS = [15 * 1000, 60 * 1000];
+/* La pub du lead (`lireAttribution`) : premiere lecture 2 s apres, puis 15 s et 90 s. */
+const ATTENTE_PREMIERE_ATTRIBUTION_MS = 2 * 1000;
+const ATTENTES_ATTRIBUTION_MS = [15 * 1000, 90 * 1000];
 
 export function identifiants(): { jeton: string; lieu: string } | null {
   const jeton = process.env.GHL_TOKEN;
@@ -314,6 +318,15 @@ export const pousserLead = internalAction({
       } catch (erreur) {
         console.error("[ghl] carte non planifiee", leadId, erreur);
       }
+      /* Quelle pub l'a amene : un plus, tout a la fin et dans son propre try, pour
+         que rien ici ne puisse toucher au texto, a l'astreinte ni a la carte. */
+      if (lead.origine?.startsWith(ORIGINE_META)) {
+        try {
+          await ctx.scheduler.runAfter(ATTENTE_PREMIERE_ATTRIBUTION_MS, internal.ghl.lireAttribution, { leadId });
+        } catch (erreur) {
+          console.error("[ghl] attribution non planifiee", leadId, erreur);
+        }
+      }
     } catch (erreur) {
       console.error(`[ghl] essai ${numeroEssai}/${ESSAIS_MAX} echoue`, leadId, erreur);
       if (numeroEssai < ESSAIS_MAX) {
@@ -350,6 +363,55 @@ export const reprendrePremierTexto = internalAction({
           essai: numeroEssai + 1,
         });
       }
+    }
+    return null;
+  },
+});
+
+/* Quelle pub a amene ce lead du formulaire Meta ? Le pont GHL vers Convex ne le dit
+   pas (« form: via GHL »), la fiche HighLevel si. Lue juste apres l'arrivee du lead,
+   rangee dans `leads.attribution`, puis dite dans Slack (convex/notifications.ts,
+   `attributionDuLead`). Un plus : lancee a part, a la toute fin de `pousserLead`,
+   elle ne retarde ni le texto, ni l'appel d'astreinte, ni la carte, et son echec ne
+   fait rien repousser. Trois essais (2 s, puis 15 s, puis 90 s plus tard) : HighLevel
+   peut remplir l'attribution un peu apres avoir cree la fiche.
+   A la main, sur un lead :  npx convex run ghl:lireAttribution '{"leadId":"..."}' */
+export const lireAttribution = internalAction({
+  args: { leadId: v.id("leads"), essai: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { leadId, essai }): Promise<null> => {
+    const acces = identifiants();
+    if (!acces) return null;
+    const lead = await ctx.runQuery(internal.leads.parId, { leadId });
+    /* Les leads du formulaire Meta seulement, pas les fiches de test, et rien a
+       refaire si l'attribution est deja notee. */
+    if (!lead?.ghlContactId || lead.attribution || leadDeTest(lead)) return null;
+    if (!lead.origine?.startsWith(ORIGINE_META)) return null;
+
+    const numeroEssai = essai ?? 1;
+    try {
+      const reponse = await appeler(acces.jeton, "GET", `/contacts/${lead.ghlContactId}`);
+      const texte = await reponse.text();
+      if (!reponse.ok) {
+        throw new Error(`HighLevel contact ${reponse.status} : ${texte.slice(0, 300)}`);
+      }
+      const attribution = attributionDeContact((JSON.parse(texte) as { contact?: unknown }).contact);
+      if (attribution) {
+        const ecrite = await ctx.runMutation(internal.leads.noterAttribution, { leadId, attribution });
+        /* Slack seulement si c'est cet appel qui a ecrit : jamais deux fois. */
+        if (ecrite) await ctx.scheduler.runAfter(0, internal.notifications.attributionDuLead, { leadId });
+        console.log("[ghl] attribution notee", leadId, attribution.pub ?? attribution.pubId);
+        return null;
+      }
+      console.log(`[ghl] attribution : rien sur la fiche (essai ${numeroEssai}/3)`, leadId);
+    } catch (erreur) {
+      console.error(`[ghl] attribution : essai ${numeroEssai}/3 echoue`, leadId, erreur);
+    }
+    if (numeroEssai < 3) {
+      await ctx.scheduler.runAfter(ATTENTES_ATTRIBUTION_MS[numeroEssai - 1], internal.ghl.lireAttribution, {
+        leadId,
+        essai: numeroEssai + 1,
+      });
     }
     return null;
   },

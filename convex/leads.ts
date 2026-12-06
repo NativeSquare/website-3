@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { idEvenementLead } from "../src/lib/lead-meta";
 import { ORIGINE_META } from "../src/lib/formulaire-meta";
 import { leadDeTest } from "../src/lib/relance";
+import { attributionPubValidateur } from "./schema";
 
 /**
  * Le formulaire de la landing des pubs, en deux temps (retour d'Angelo du
@@ -339,6 +340,21 @@ export const lierGhl = internalMutation({
   handler: async (ctx, { leadId, ghlContactId }) => {
     await ctx.db.patch("leads", leadId, { ghlContactId });
     return null;
+  },
+});
+
+/* La pub d'ou vient le lead, lue sur sa fiche HighLevel (convex/ghl.ts,
+   `lireAttribution`). Ecrite une seule fois : une attribution deja notee n'est
+   jamais remplacee. Rend `true` seulement quand elle vient d'etre ecrite, c'est ce
+   qui permet a l'appelant de n'envoyer l'alerte Slack qu'une fois. */
+export const noterAttribution = internalMutation({
+  args: { leadId: v.id("leads"), attribution: attributionPubValidateur },
+  returns: v.boolean(),
+  handler: async (ctx, { leadId, attribution }) => {
+    const lead = await ctx.db.get("leads", leadId);
+    if (!lead || lead.attribution) return false;
+    await ctx.db.patch("leads", leadId, { attribution });
+    return true;
   },
 });
 

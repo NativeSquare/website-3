@@ -1,6 +1,18 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+/* Meme forme que `AttributionPub` (src/lib/attribution-ghl.ts), partagee entre le
+   schema et la mutation qui l'ecrit. */
+export const attributionPubValidateur = v.object({
+  pub: v.optional(v.string()),
+  campagne: v.optional(v.string()),
+  ensemble: v.optional(v.string()),
+  formulaire: v.optional(v.string()),
+  pubId: v.optional(v.string()),
+  campagneId: v.optional(v.string()),
+  ensembleId: v.optional(v.string()),
+});
+
 /**
  * Le moteur de mesure. Une visite par arrivee sur le site depuis une pub, un
  * rendez-vous par reservation Cal.com, rattache a sa visite.
@@ -154,6 +166,12 @@ export default defineSchema({
        remplacer chaque matin et les retirer a la reservation. */
     tachesJour: v.optional(v.string()),
     ghlTachesIds: v.optional(v.array(v.string())),
+    /* La pub, la campagne et l'ensemble de pubs d'ou vient un lead du formulaire
+       Meta, lus sur sa fiche HighLevel quelques secondes apres son arrivee
+       (convex/ghl.ts, `lireAttribution`). Le pont GHL vers Convex ne les envoie pas.
+       Absent des leads d'avant le 06/12/2026 et de ceux dont la fiche ne dit rien.
+       A part de `origine` expres : `leadDeTest` y cherche le mot « TEST ». */
+    attribution: v.optional(attributionPubValidateur),
   })
     .index("by_email", ["email"])
     .index("by_visiteId", ["visiteId"]),
