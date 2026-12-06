@@ -4,15 +4,18 @@ import SansParametres from "../components/SansParametres";
 import LecteurDemo from "./LecteurDemo";
 import "./hvac-one-pager.css";
 
-/* Le one-pager HVAC (06/12/2026) : la fiche du parcours qu'on montre a chaque
-   discovery call, mise en page web et tournee vers ce que le patron y gagne.
-   Source : atlas/agence/mentorat-angelo/call-assets/parcours-lead-v3-2026-11-27.html
-   (memes etapes, memes phrases d'accroche, meme demo audio).
+/* Le one-pager HVAC (06/12/2026) : un document qui se lit seul, sans personne
+   pour le commenter. Il reprend la proposition de valeur et les illustrations
+   de la fiche du parcours (atlas/agence/mentorat-angelo/call-assets/parcours-lead-v3-2026-11-27.html)
+   et explique chaque point en mots simples : ce que le patron vit, ce qu'on met
+   en place, ce qu'il y gagne. Les explications viennent de
+   atlas/agence/acquisition/setter/setter-1-services-2026-11-17-v1.md.
 
    Il part par texto aux patrons qui ont deja reserve. Aucun prix, aucun chiffre
-   de resultat, aucun cas client. Non indexee et absente du menu : on n'y arrive
-   que par un lien. `SansParametres` ne garde que les utm du texto (utm_content =
-   un code muet par prospect), pour savoir qui l'ouvre sans mettre de nom dans l'URL. */
+   de resultat, aucune garantie, aucun cas client. Non indexee et absente du menu :
+   on n'y arrive que par un lien. `SansParametres` ne garde que les utm du texto
+   (utm_content = un code muet par prospect), pour savoir qui l'ouvre sans mettre
+   de nom dans l'URL. */
 
 export const metadata: Metadata = {
   title: "Your growth plan · NativeSquare",
@@ -50,12 +53,7 @@ const ICONES = {
       <path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18" />
     </>
   ),
-  cam: (
-    <>
-      <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
-      <circle cx="12" cy="13" r="3.5" />
-    </>
-  ),
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
   users: (
     <>
       <circle cx="9" cy="8" r="3.5" />
@@ -88,24 +86,49 @@ function Fleche() {
   );
 }
 
-function Tete({ n, titre, sous }: { n: number; titre: string; sous: string }) {
+/* Un point du document : le titre, l'illustration a gauche, le texte a droite. */
+function Point({
+  n,
+  titre,
+  visuel,
+  dit,
+  children,
+  gain,
+}: {
+  n: number;
+  titre: string;
+  visuel: React.ReactNode;
+  dit: string;
+  children: React.ReactNode;
+  gain: React.ReactNode;
+}) {
   return (
-    <div className="hop-top">
-      <span className="hop-no">{n}</span>
-      <div>
+    <section className="hop-sec">
+      <div className="hop-top">
+        <span className="hop-no">{n}</span>
         <h2>{titre}</h2>
-        <p>{sous}</p>
       </div>
-    </div>
+      <div className="hop-body">
+        <div className="hop-vis">{visuel}</div>
+        <div className="hop-txt">
+          <p className="hop-said">{dit}</p>
+          <p>{children}</p>
+          <p className="hop-gain">
+            <b>What you get</b>
+            {gain}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
 const SOURCES: { n: keyof typeof ICONES; t: string }[] = [
-  { n: "mega", t: "Meta Ads" },
-  { n: "search", t: "Google Ads" },
-  { n: "pin", t: "Google profile" },
-  { n: "globe", t: "Website + SEO" },
-  { n: "cam", t: "Content" },
+  { n: "mega", t: "Facebook ads" },
+  { n: "search", t: "Google ads" },
+  { n: "pin", t: "Google Maps profile" },
+  { n: "globe", t: "Local search" },
+  { n: "star", t: "Reviews" },
   { n: "users", t: "Referrals" },
 ];
 
@@ -151,52 +174,77 @@ export default function HvacOnePagerPage() {
           </div>
         </section>
 
-        <div className="hop-grid">
-          <section className="hop-panel">
-            <Tete n={1} titre="Get found" sous="More homeowners asking for you" />
-            <div className="hop-src-grid">
-              {SOURCES.map((s) => (
-                <div key={s.t} className="hop-src">
-                  <Ic n={s.n} />
-                  {s.t}
-                </div>
-              ))}
-            </div>
-            <div className="hop-lead-row">
-              <Fleche />
-              <span className="hop-lead">Lead</span>
-            </div>
-            <p className="hop-punch">Homeowners find you.</p>
-          </section>
+        <p className="hop-intro">
+          Most HVAC owners lose jobs in the gaps between a lead and a paid job. Here are the five
+          things we set up for you. They run all day while you are on the job, and you can check
+          everything in one place.
+        </p>
 
-          <section className="hop-panel">
-            <Tete n={2} titre="Speed to lead" sous="Every new lead hears back in minutes" />
-            <div className="hop-flow">
-              <div className="hop-b hop-g0">Lead comes in</div>
-              <Fleche />
-              <div className="hop-b hop-g1">Called in minutes</div>
-              <Fleche />
-              <div className="hop-b hop-g2">Qualified</div>
-              <Fleche />
-              <div className="hop-b hop-g3">Booked on your calendar</div>
-            </div>
-            <LecteurDemo src="/precall/demo-appel-house-restoration.m4a" />
-            <p className="hop-fine">
-              After about 30 minutes, a lead is almost dead.<sup>1</sup>
-            </p>
-            <p className="hop-punch">First to call wins.</p>
-          </section>
+        <Point
+          n={1}
+          titre="More homeowners asking for you"
+          dit="“I only get work from referrals.”"
+          visuel={
+            <>
+              <div className="hop-src-grid">
+                {SOURCES.map((s) => (
+                  <div key={s.t} className="hop-src">
+                    <Ic n={s.n} />
+                    {s.t}
+                  </div>
+                ))}
+              </div>
+              <div className="hop-lead-row">
+                <Fleche />
+                <span className="hop-lead">Lead</span>
+              </div>
+            </>
+          }
+          gain="A steady flow of homeowners asking for estimates, without you running the ads."
+        >
+          We run the ads that bring new homeowners to you. We also set up your Google Maps profile
+          and your local search, so people find you there too. Every one of them goes straight into
+          the steps below.
+        </Point>
 
-          <section className="hop-panel">
-            <Tete n={3} titre="Nurture" sous="Leads and estimates don't go cold" />
+        <Point
+          n={2}
+          titre="Every new lead hears back in minutes"
+          dit="“I call people back when I get a minute.”"
+          visuel={
+            <>
+              <div className="hop-flow">
+                <div className="hop-b hop-g0">New lead</div>
+                <Fleche />
+                <div className="hop-b hop-g1">Called in minutes</div>
+                <Fleche />
+                <div className="hop-b hop-g2">Questions answered</div>
+                <Fleche />
+                <div className="hop-b hop-g3">Booked on your calendar</div>
+              </div>
+              <LecteurDemo src="/precall/demo-appel-house-restoration.m4a" />
+            </>
+          }
+          gain="The homeowner talks to someone while they are still looking at their phone, before they call the next company. More of the leads you already pay for turn into booked estimates."
+        >
+          The moment someone fills in a form or asks for an estimate, we reach out within minutes,
+          answer their questions and book the visit in your calendar. Press play to hear an example
+          call. After about 30 minutes, a lead is almost dead.<sup>1</sup>
+        </Point>
+
+        <Point
+          n={3}
+          titre="No estimate goes quiet"
+          dit="“I send the estimate and never hear back.”"
+          visuel={
             <div className="hop-nurt">
               <div className="hop-col">
+                <div className="hop-b hop-g0">Estimate sent, no answer</div>
                 <div className="hop-b hop-g0">Not ready yet</div>
-                <div className="hop-b hop-g0">Estimate still open</div>
               </div>
               <Fleche />
               <div className="hop-b hop-g1">
-                Follow-up
+                Text and email follow-up
                 <span className="hop-msgs">
                   <Ic n="chat" />
                   <Ic n="mail" />
@@ -205,30 +253,47 @@ export default function HvacOnePagerPage() {
                 </span>
               </div>
               <Fleche />
-              <div className="hop-b hop-g3">Back on your calendar</div>
+              <div className="hop-b hop-g3">A clear yes or no</div>
             </div>
-            <p className="hop-punch">No lead gets forgotten.</p>
-          </section>
+          }
+          gain="Estimates that went quiet get an answer, and you stop carrying the chasing in your head."
+        >
+          After an estimate goes out, we follow up by text and email until the customer says yes or
+          no. We do the same with people who were not ready the first time.
+        </Point>
 
-          <section className="hop-panel">
-            <Tete n={4} titre="Reactivation" sous="Jobs hiding in your old list" />
-            <div className="hop-react">
-              <div className="hop-dots" aria-hidden="true">
-                {Array.from({ length: 20 }, (_, i) => (
-                  <i key={i} style={{ ["--d" as string]: `${((i * 7) % 20) * 0.13}s` }} />
-                ))}
+        <Point
+          n={4}
+          titre="Jobs hiding in your old list"
+          dit="“I have old leads and past customers I never got back to.”"
+          visuel={
+            <>
+              <div className="hop-react">
+                <div className="hop-dots" aria-hidden="true">
+                  {Array.from({ length: 20 }, (_, i) => (
+                    <i key={i} style={{ ["--d" as string]: `${((i * 7) % 20) * 0.13}s` }} />
+                  ))}
+                </div>
+                <div className="hop-b hop-dk">
+                  <span className="hop-teal">We reach out</span>
+                  <small>Each one gets a reason to come back. Those who say yes get booked.</small>
+                </div>
               </div>
-              <div className="hop-b hop-dk">
-                <span className="hop-teal">Same system</span>
-                <small>Contacts each one with a reason to come back and books those who say yes.</small>
-              </div>
-            </div>
-            <p className="hop-cap">Old leads, unsold estimates, past customers</p>
-            <p className="hop-punch">Money you already paid for.</p>
-          </section>
+              <p className="hop-cap">Old leads, unsold estimates, past customers</p>
+            </>
+          }
+          gain="Jobs from people you already paid to reach or already know, with no new ad spend."
+        >
+          We go through your old leads and past customers, wherever they sit: your phone, a
+          spreadsheet or your CRM. We contact each one with a reason to come back and book the ones
+          who say yes.
+        </Point>
 
-          <section className="hop-panel">
-            <Tete n={5} titre="Reviews and referrals" sous="After every job" />
+        <Point
+          n={5}
+          titre="Every job brings the next one"
+          dit="“We only have a few reviews.”"
+          visuel={
             <div className="hop-flow">
               <div className="hop-b hop-g0">Job done</div>
               <Fleche />
@@ -243,31 +308,39 @@ export default function HvacOnePagerPage() {
                 Referral link<small>shared with a friend</small>
               </div>
               <Fleche />
-              <div className="hop-b hop-g3">New lead, new job</div>
+              <div className="hop-b hop-g3">A new customer</div>
             </div>
-            <p className="hop-punch">Each job brings the next one.</p>
-          </section>
+          }
+          gain="Reviews help homeowners choose you, and the referral link makes it easy for a customer to pass your name on."
+        >
+          After each finished job, the customer gets a text with a one-tap link to leave a Google
+          review, and a link they can share with a friend.
+        </Point>
 
-          <section className="hop-who">
-            <div className="hop-who-a">
-              <h3>We run</h3>
-              <ul>
-                <li>Bringing in leads</li>
-                <li>Fast follow-up</li>
-                <li>Qualifying them</li>
-                <li>Nurture and reactivation</li>
-                <li>Reviews and referrals</li>
-              </ul>
-            </div>
-            <div className="hop-who-b">
-              <h3>Your part</h3>
-              <ul>
-                <li>Close the deal</li>
-                <li>Do great work</li>
-              </ul>
-            </div>
-          </section>
-        </div>
+        <section className="hop-who">
+          <div className="hop-who-a">
+            <h3>We run</h3>
+            <ul>
+              <li>Bringing in new homeowners</li>
+              <li>Calling every lead fast</li>
+              <li>Following up on estimates</li>
+              <li>Waking up your old list</li>
+              <li>Reviews and referrals</li>
+            </ul>
+          </div>
+          <div className="hop-who-b">
+            <h3>Your part</h3>
+            <ul>
+              <li>Close the deal</li>
+              <li>Do great work</li>
+            </ul>
+          </div>
+        </section>
+
+        <p className="hop-next">
+          When we talk, we will go through these five steps for your company and see where jobs
+          slip away today.
+        </p>
 
         <p className="hop-note">
           <sup>1</sup> J. Oldroyd, K. McElheran, D. Elkington,{" "}
