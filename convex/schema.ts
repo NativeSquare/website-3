@@ -207,6 +207,9 @@ export default defineSchema({
     avecSms: v.optional(v.boolean()),
     /* Le rendez-vous que celui-ci remplace, quand il a ete deplace. */
     ancienCalUid: v.optional(v.string()),
+    /* Pris avec notre page de booking (sequence.demarrer), pas par le lead tout
+       seul : sa carte GHL va dans « Booked » (convex/ghl.ts). */
+    parNous: v.optional(v.boolean()),
   })
     .index("by_calUid", ["calUid"])
     .index("by_email", ["email"]),

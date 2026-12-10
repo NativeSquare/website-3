@@ -503,14 +503,23 @@ export const pousserEtape = internalMutation({
       v.literal("nouveau"),
       v.literal("a_rappeler"),
       v.literal("reserve"),
+      v.literal("a_confirmer"),
       v.literal("absent"),
     ),
+    /* Pour « a_confirmer » : le rendez-vous que le lead vient de prendre. */
+    calUid: v.optional(v.string()),
+    debut: v.optional(v.string()),
+    fuseau: v.optional(v.string()),
+    deplacement: v.optional(v.boolean()),
   },
   returns: v.null(),
-  handler: async (ctx, { email, etape }) => {
+  handler: async (ctx, { email, ...suite }) => {
     const lead = await leadParEmail(ctx, email);
     if (!lead || lead.variante === "general") return null;
-    await ctx.scheduler.runAfter(0, internal.ghl.synchroniser, { leadId: lead._id, etape });
+    /* « a_confirmer » attend une minute : le temps que notre page de booking signe
+       la reservation quand elle vient d'elle (sequence.demarrer). */
+    const attente = suite.etape === "a_confirmer" ? 60 * 1000 : 0;
+    await ctx.scheduler.runAfter(attente, internal.ghl.synchroniser, { leadId: lead._id, ...suite });
     return null;
   },
 });

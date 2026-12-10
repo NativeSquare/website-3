@@ -167,9 +167,18 @@ http.route({
         roleLead = lead?.role;
         chiffreAffairesLead = lead?.chiffreAffaires;
         horsFormulaire = lead === null;
-        /* Sa carte passe en « Booked » dans le pipeline HighLevel (convex/ghl.ts). */
+        /* Sa carte dans le pipeline HighLevel (convex/ghl.ts) : « Booked » si la
+           reservation vient de notre page de booking, sinon « New Lead » avec la
+           date, pour qu'on le rappelle. */
         if (lead) {
-          await ctx.runMutation(internal.leads.pousserEtape, { email: invite?.email, etape: "reserve" });
+          await ctx.runMutation(internal.leads.pousserEtape, {
+            email: invite?.email,
+            etape: "a_confirmer",
+            calUid: p.uid,
+            debut: p.startTime,
+            fuseau: invite?.timeZone,
+            deplacement: reprogramme,
+          });
         }
         /* Les reservations du tunnel de la landing recoivent la sequence
            (e-mails, depuis Resend) toute seule, y compris apres un
@@ -331,9 +340,17 @@ http.route({
       }
     }
 
-    /* La carte du lead passe en « Booked » dans HighLevel (convex/ghl.ts). */
+    /* Calendly, c'est toujours le lead qui reserve : sa carte reste dans « New
+       Lead » avec la date (convex/ghl.ts). */
     try {
-      await ctx.runMutation(internal.leads.pousserEtape, { email: invite.email, etape: "reserve" });
+      await ctx.runMutation(internal.leads.pousserEtape, {
+        email: invite.email,
+        etape: "a_confirmer",
+        calUid: invite.uid,
+        debut: invite.debut,
+        fuseau: invite.fuseau,
+        deplacement: !!invite.ancienUid,
+      });
     } catch (erreur) {
       console.error("[ghl] carte non deplacee a la reservation", erreur);
     }

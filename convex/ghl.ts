@@ -9,10 +9,13 @@ import { envoyerSmsGhl } from "./envoi";
 import { contactGhl, noteGhl, type ContactGhl, type LeadPourGhl } from "../src/lib/ghl-contact";
 import { attributionDeContact } from "../src/lib/attribution-ghl";
 import {
+  avecMentionReserve,
   etapeDeReprise,
   NOM_ETAPE,
   PIPELINE_PAR_DEFAUT,
+  sansMentionReserve,
   trouverColonne,
+  type ColonneTrouvee,
   type EtapePipeline,
   type PipelineGhl,
 } from "../src/lib/ghl-pipeline";
@@ -33,8 +36,10 @@ import {
  *
  * Le contact a aussi une CARTE dans le pipeline « HVAC BOOKING PIPELINE » que suit
  * la setter (depuis le 19/11/2026) : creee dans « New Lead » a l'arrivee, deplacee
- * vers « Booked - To nurture » a la reservation, « Call back (week 1) » a
- * l'annulation et quand Alexandre marque l'absence (pas de colonne « No show »).
+ * vers « Booked - To nurture » a la reservation faite avec notre page de booking,
+ * « Call back (week 1) » a l'annulation et quand Alexandre marque l'absence (pas de
+ * colonne « No show »). Un lead qui reserve tout seul reste dans « New Lead », avec
+ * « BOOKED <jour> » dans le nom, pour qu'on le rappelle (depuis le 10/12/2026).
  * « Call back (week 2) », « Closed » et « Lost » se posent a la main : une carte
  * qui est dans Closed ou Lost, ou dont le statut est clos, n'est plus deplacee.
  * Les colonnes sont retrouvees par leur nom (src/lib/ghl-pipeline.ts). Reglages
@@ -174,22 +179,8 @@ export async function supprimerTaches(jeton: string, contactId: string, ids: str
   return retirees;
 }
 
-/* Met la carte du contact dans la colonne voulue du pipeline : la cree si elle
-   n'existe pas, la deplace sinon. HighLevel retrouve la carte par contact +
-   pipeline (« upsert »), et ne touche ni au statut ni au nom. Rend l'identifiant
-   de la carte. L'assignation a la setter ne se fait qu'a la creation (`assigner`) :
-   un deplacement ulterieur ne reprend pas une carte qu'Alexandre aurait gardee pour
-   lui. Si l'identifiant de la carte est connu (`carteId`) et qu'elle est deja dans
-   une colonne finale (Closed, Lost) ou close (won, lost), on n'y touche pas : un
-   client signe qui annule un appel ne repart pas en « Call back ». */
-async function deplacerCarte(
-  jeton: string,
-  lieu: string,
-  contactId: string,
-  etape: EtapePipeline,
-  assigner: boolean,
-  carteId?: string,
-): Promise<string> {
+/* La colonne d'une etape, lue dans HighLevel. */
+async function lireColonne(jeton: string, lieu: string, etape: EtapePipeline): Promise<ColonneTrouvee> {
   const lecture = await appeler(jeton, "GET", `/opportunities/pipelines?locationId=${lieu}`);
   const texteLecture = await lecture.text();
   if (!lecture.ok) {
@@ -202,21 +193,62 @@ async function deplacerCarte(
     etape,
   );
   if ("erreur" in cible) throw new Error(cible.erreur);
+  return cible;
+}
+
+type CarteLue = { name?: string; pipelineStageId?: string; status?: string };
+
+async function lireCarte(jeton: string, carteId: string): Promise<CarteLue | null> {
+  const reponse = await appeler(jeton, "GET", `/opportunities/${carteId}`);
+  if (!reponse.ok) return null;
+  const corps = JSON.parse((await reponse.text()) || "{}") as { opportunity?: CarteLue } & CarteLue;
+  return corps.opportunity ?? corps;
+}
+
+/* Pose la mention « BOOKED <jour> » dans le nom de la carte (`mention`), ou la
+   retire (`null`). */
+async function ajusterNom(
+  jeton: string,
+  carteId: string,
+  mention: { debut: string; fuseau?: string } | null,
+): Promise<void> {
+  const nom = (await lireCarte(jeton, carteId))?.name;
+  if (!nom) return;
+  const voulu = mention ? avecMentionReserve(nom, mention.debut, mention.fuseau) : sansMentionReserve(nom);
+  if (voulu === nom) return;
+  const reponse = await appeler(jeton, "PUT", `/opportunities/${carteId}`, { name: voulu });
+  if (!reponse.ok) {
+    throw new Error(`HighLevel carte ${reponse.status} au renommage : ${(await reponse.text()).slice(0, 200)}`);
+  }
+}
+
+/* Met la carte du contact dans la colonne voulue du pipeline : la cree si elle
+   n'existe pas, la deplace sinon. HighLevel retrouve la carte par contact +
+   pipeline (« upsert »), et ne touche ni au statut ni au nom. Rend l'identifiant
+   de la carte, et si elle a ete posee dans la colonne. L'assignation a la setter
+   ne se fait qu'a la creation (`assigner`) : un deplacement ulterieur ne reprend
+   pas une carte qu'Alexandre aurait gardee pour lui. Si l'identifiant de la carte
+   est connu (`carteId`) et qu'elle est deja dans une colonne finale (Closed, Lost)
+   ou close (won, lost), on n'y touche pas : un client signe qui annule un appel ne
+   repart pas en « Call back ». */
+async function deplacerCarte(
+  jeton: string,
+  lieu: string,
+  contactId: string,
+  etape: EtapePipeline,
+  assigner: boolean,
+  carteId?: string,
+): Promise<{ id: string; deplacee: boolean }> {
+  const cible = await lireColonne(jeton, lieu, etape);
 
   if (carteId) {
-    const actuelle = await appeler(jeton, "GET", `/opportunities/${carteId}`);
-    if (actuelle.ok) {
-      const corps = JSON.parse((await actuelle.text()) || "{}") as {
-        opportunity?: { pipelineStageId?: string; status?: string };
-        pipelineStageId?: string;
-        status?: string;
-      };
-      const carte = corps.opportunity ?? corps;
+    const carte = await lireCarte(jeton, carteId);
+    if (carte) {
       const close = carte.status === "won" || carte.status === "lost" || carte.status === "abandoned";
       const finale = !!carte.pipelineStageId && cible.colonnesFinales.includes(carte.pipelineStageId);
       if (close || finale) {
         console.log(`[ghl] carte ${carteId} deja terminee (${carte.status}) : pas deplacee vers ${cible.colonneNom}`);
-        return carteId;
+        return { id: carteId, deplacee: false };
       }
     }
   }
@@ -234,7 +266,7 @@ async function deplacerCarte(
   }
   const id = (JSON.parse(texte) as { opportunity?: { id?: string } }).opportunity?.id;
   if (!id) throw new Error("HighLevel : carte sans identifiant");
-  return id;
+  return { id, deplacee: true };
 }
 
 /* Le texto « la setter t'appelle dans quelques secondes » (src/lib/premier-texto.ts),
@@ -444,12 +476,19 @@ export const synchroniser = internalAction({
       v.literal("nouveau"),
       v.literal("a_rappeler"),
       v.literal("reserve"),
+      v.literal("a_confirmer"),
       v.literal("absent"),
     ),
+    /* Pour « a_confirmer » : le rendez-vous que le lead vient de prendre. */
+    calUid: v.optional(v.string()),
+    debut: v.optional(v.string()),
+    fuseau: v.optional(v.string()),
+    deplacement: v.optional(v.boolean()),
     essai: v.optional(v.number()),
   },
   returns: v.null(),
-  handler: async (ctx, { leadId, etape, essai }) => {
+  handler: async (ctx, args) => {
+    const { leadId, etape, essai } = args;
     const acces = identifiants();
     if (!acces) {
       console.log("[ghl] GHL_TOKEN ou GHL_LOCATION_ID absent : carte non deplacee", leadId, etape);
@@ -463,8 +502,7 @@ export const synchroniser = internalAction({
       console.error(`[ghl] carte « ${NOM_ETAPE[etape]} » : essai ${numeroEssai}/${ESSAIS_MAX} echoue`, leadId, raison);
       if (numeroEssai < ESSAIS_MAX) {
         await ctx.scheduler.runAfter(ATTENTES_MS[numeroEssai - 1], internal.ghl.synchroniser, {
-          leadId,
-          etape,
+          ...args,
           essai: numeroEssai + 1,
         });
       }
@@ -488,23 +526,44 @@ export const synchroniser = internalAction({
           return null;
         }
       }
-      const carteId = await deplacerCarte(
+      let cible: EtapePipeline = etape;
+      if (etape === "a_confirmer") {
+        const rdv: Doc<"sequences"> | null = args.calUid
+          ? await ctx.runQuery(internal.sequence.parCalUid, { calUid: args.calUid })
+          : null;
+        /* Annule entre-temps : l'annulation a deja deplace la carte. */
+        if (rdv?.annulee) return null;
+        if (rdv?.parNous) {
+          /* Pris avec notre page de booking : on lui a deja parle. */
+          cible = "reserve";
+        } else if (args.deplacement && lead.ghlOpportunityId) {
+          /* Un deplacement ne ramene pas en « New Lead » une carte deja traitee. */
+          const reserve = await lireColonne(acces.jeton, acces.lieu, "reserve");
+          const carte = await lireCarte(acces.jeton, lead.ghlOpportunityId);
+          if (carte?.pipelineStageId === reserve.colonneId) cible = "reserve";
+        }
+      }
+      const { id: carteId, deplacee } = await deplacerCarte(
         acces.jeton,
         acces.lieu,
         lead.ghlContactId,
-        etape,
-        etape === "nouveau",
+        cible,
+        cible === "nouveau" || (cible === "a_confirmer" && !lead.ghlOpportunityId),
         lead.ghlOpportunityId,
       );
       if (carteId !== lead.ghlOpportunityId) {
         await ctx.runMutation(internal.leads.lierOpportunite, { leadId, ghlOpportunityId: carteId });
       }
-      /* Il a reserve : plus rien a rappeler, ses taches d'appel sont retirees. */
-      if (etape === "reserve" && lead.ghlTachesIds?.length) {
+      if (deplacee && cible !== "nouveau") {
+        const mention = cible === "a_confirmer" && args.debut ? { debut: args.debut, fuseau: args.fuseau } : null;
+        await ajusterNom(acces.jeton, carteId, mention);
+      }
+      /* Il a reserve : plus de relance, ses taches d'appel sont retirees. */
+      if ((cible === "reserve" || cible === "a_confirmer") && lead.ghlTachesIds?.length) {
         await supprimerTaches(acces.jeton, lead.ghlContactId, lead.ghlTachesIds);
         await ctx.runMutation(internal.leads.noterTaches, { leadId, ids: [] });
       }
-      console.log(`[ghl] carte ${carteId} -> ${NOM_ETAPE[etape]}`, leadId);
+      console.log(`[ghl] carte ${carteId} -> ${NOM_ETAPE[cible]} (${cible})`, leadId);
     } catch (erreur) {
       await reessayer(erreur);
     }
@@ -542,7 +601,7 @@ export const reprendre = internalAction({
         continue;
       }
       try {
-        const carteId = await deplacerCarte(acces.jeton, acces.lieu, lead.ghlContactId, etape, true);
+        const { id: carteId } = await deplacerCarte(acces.jeton, acces.lieu, lead.ghlContactId, etape, true);
         await ctx.runMutation(internal.leads.lierOpportunite, { leadId: lead.leadId, ghlOpportunityId: carteId });
         lignes.push(`${nom} <${lead.email}> -> ${NOM_ETAPE[etape]} (carte ${carteId})`);
         faits++;
@@ -629,13 +688,13 @@ export const testerPipeline = internalAction({
     try {
       const lecture = await appeler(acces.jeton, "GET", `/opportunities/pipelines?locationId=${acces.lieu}`);
       const pipelines = (JSON.parse(await lecture.text()) as { pipelines?: PipelineGhl[] }).pipelines ?? [];
-      for (const etape of ["nouveau", "reserve", "a_rappeler", "absent"] as const) {
+      for (const etape of ["nouveau", "reserve", "a_confirmer", "a_rappeler", "absent"] as const) {
         const cible = trouverColonne(pipelines, process.env.GHL_PIPELINE_NOM?.trim() || PIPELINE_PAR_DEFAUT, etape);
         if ("erreur" in cible) {
           lignes.push(`ECHEC ${etape} : ${cible.erreur}`);
           break;
         }
-        const id = await deplacerCarte(acces.jeton, acces.lieu, contactId, etape, false, carteId);
+        const { id } = await deplacerCarte(acces.jeton, acces.lieu, contactId, etape, false, carteId);
         if (carteId && id !== carteId) lignes.push(`ECHEC ${etape} : une seconde carte a ete creee (${id}) au lieu de deplacer ${carteId}`);
         carteId = id;
         const relue = await appeler(acces.jeton, "GET", `/opportunities/${id}`);
@@ -646,6 +705,14 @@ export const testerPipeline = internalAction({
             ? `OK ${etape} : la carte est dans « ${cible.colonneNom} »`
             : `ECHEC ${etape} : colonne relue ${colonne} au lieu de ${cible.colonneId}`,
         );
+      }
+      /* La mention « BOOKED » : posee quand le lead reserve seul, retiree ensuite. */
+      if (carteId) {
+        const demain = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+        await ajusterNom(acces.jeton, carteId, { debut: demain, fuseau: "America/Chicago" });
+        lignes.push(`nom avec la mention : « ${(await lireCarte(acces.jeton, carteId))?.name} »`);
+        await ajusterNom(acces.jeton, carteId, null);
+        lignes.push(`nom sans la mention : « ${(await lireCarte(acces.jeton, carteId))?.name} »`);
       }
       /* Le garde-fou : une carte posee a la main dans une colonne finale ne bouge plus. */
       const cibleReserve = trouverColonne(pipelines, process.env.GHL_PIPELINE_NOM?.trim() || PIPELINE_PAR_DEFAUT, "reserve");

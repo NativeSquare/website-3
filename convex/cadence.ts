@@ -61,6 +61,7 @@ export const recents = internalQuery({
       ghlOpportunityId: v.string(),
       tachesJour: v.optional(v.string()),
       ghlTachesIds: v.array(v.string()),
+      reserve: v.boolean(),
     }),
   ),
   handler: async (ctx) => {
@@ -78,6 +79,7 @@ export const recents = internalQuery({
       ghlOpportunityId: string;
       tachesJour?: string;
       ghlTachesIds: string[];
+      reserve: boolean;
     }> = [];
     for (const lead of tous) {
       if (lead._creationTime < limite) break;
@@ -95,6 +97,7 @@ export const recents = internalQuery({
         ghlOpportunityId: lead.ghlOpportunityId,
         ...(lead.tachesJour ? { tachesJour: lead.tachesJour } : {}),
         ghlTachesIds: lead.ghlTachesIds ?? [],
+        reserve: lead.statut === "reserve",
       });
     }
     return retenus;
@@ -148,7 +151,12 @@ export const preparerJournee = internalAction({
         const carte = corps.opportunity ?? corps;
         const colonne = carte.pipelineStageId ?? "";
         const jour = jourDeCadence(lead.creeLe, maintenant, FUSEAU);
-        const dansLeRythme = carte.status === "open" && enRythme.has(colonne) && jour >= 1 && jour <= 14;
+        /* Reserve tout seul et encore dans « New Lead » : il attend un appel de
+           confirmation, pas la relance d'un lead sans rendez-vous. Une annulation
+           l'envoie en « Call back », ou la relance reprend. */
+        const aConfirmer = lead.reserve && colonne === colonnes.nouveau;
+        const dansLeRythme =
+          !aConfirmer && carte.status === "open" && enRythme.has(colonne) && jour >= 1 && jour <= 14;
 
         /* Un nom de carte de la premiere version (rythme dans le nom) : nom simple. */
         const modif: { name?: string; pipelineStageId?: string } = {};

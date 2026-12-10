@@ -10,15 +10,19 @@
  *   nouveau     : le lead vient d'arriver, personne ne l'a encore appele
  *   a_rappeler  : a rappeler (pas joint, rendez-vous annule)
  *   a_rappeler_2: la deuxieme semaine du rythme de rappel (convex/cadence.ts)
- *   reserve     : un appel de consultation est pris
- *   absent      : il n'etait pas la a son rendez-vous. Pas de colonne « No show »
+ *   reserve     : un appel de consultation est pris avec notre page de booking
+ *   a_confirmer : le lead a reserve tout seul. Sa carte reste dans « New Lead »,
+ *                 avec la date dans le nom, jusqu'a ce que quelqu'un lui parle et
+ *                 la glisse dans « Booked » a la main (demande d'Alexandre,
+ *                 10/12/2026)
+ *   absent     : il n'etait pas la a son rendez-vous. Pas de colonne « No show »
  *                 depuis le 19/11/2026 : la carte retourne dans « Call back
  *                 (week 1) », puisqu'il faut le rappeler pour reprendre rendez-vous
  *
  * Les colonnes « Closed » et « Lost » sont posees a la main (la setter ou
  * Alexandre) : une carte qui s'y trouve n'est plus jamais deplacee par le systeme.
  */
-export type EtapePipeline = "nouveau" | "a_rappeler" | "a_rappeler_2" | "reserve" | "absent";
+export type EtapePipeline = "nouveau" | "a_rappeler" | "a_rappeler_2" | "reserve" | "a_confirmer" | "absent";
 
 /* Les noms acceptes pour chaque etape (sans casse ni espaces en double). */
 export const NOMS_COLONNE: Record<EtapePipeline, string[]> = {
@@ -26,6 +30,7 @@ export const NOMS_COLONNE: Record<EtapePipeline, string[]> = {
   a_rappeler: ["Call back (week 1)", "Call back"],
   a_rappeler_2: ["Call back (week 2)"],
   reserve: ["Booked - To nurture", "Booked"],
+  a_confirmer: ["New Lead"],
   absent: ["No show", "No-show", "Call back (week 1)", "Call back"],
 };
 
@@ -35,8 +40,32 @@ export const NOM_ETAPE: Record<EtapePipeline, string> = {
   a_rappeler: NOMS_COLONNE.a_rappeler[0],
   a_rappeler_2: NOMS_COLONNE.a_rappeler_2[0],
   reserve: NOMS_COLONNE.reserve[0],
+  a_confirmer: NOMS_COLONNE.a_confirmer[0],
   absent: NOMS_COLONNE.absent[0],
 };
+
+/* La mention ajoutee au nom de la carte d'un lead qui a reserve tout seul :
+   « Chad Setchell · BOOKED Fri, Dec 11 », la date dans son fuseau. Sans elle, la
+   setter le prendrait pour un lead sans rendez-vous. */
+const MENTION_RESERVE = /\s·\sBOOKED\b.*$/;
+
+export function sansMentionReserve(nom: string): string {
+  return nom.replace(MENTION_RESERVE, "").trim();
+}
+
+export function avecMentionReserve(nom: string, debut: string, fuseau?: string): string {
+  const quand = new Date(debut);
+  if (Number.isNaN(quand.getTime())) return sansMentionReserve(nom);
+  const ecrire = (timeZone: string) =>
+    new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric" }).format(quand);
+  let jour: string;
+  try {
+    jour = ecrire(fuseau || "America/New_York");
+  } catch {
+    jour = ecrire("America/New_York");
+  }
+  return `${sansMentionReserve(nom)} · BOOKED ${jour}`;
+}
 
 export const PIPELINE_PAR_DEFAUT = "HVAC BOOKING PIPELINE";
 

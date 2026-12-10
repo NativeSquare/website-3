@@ -331,7 +331,7 @@ export const demarrer = mutation({
     }
 
     /* Le secret ne va pas en base : on recopie champ par champ. */
-    return await planifier(
+    const resultat = await planifier(
       ctx,
       {
         calUid: args.calUid,
@@ -350,6 +350,16 @@ export const demarrer = mutation({
       /* Pris au telephone, pendant l'appel : confirme d'emblee. */
       true,
     );
+
+    /* La reservation vient de notre page de booking : la ligne est signee, pour que
+       la carte GHL aille dans « Booked » (convex/ghl.ts). Le webhook Cal.com a pu
+       creer la ligne avant : on la signe dans les deux cas. */
+    const ligne = await ctx.db
+      .query("sequences")
+      .withIndex("by_calUid", (q) => q.eq("calUid", args.calUid))
+      .unique();
+    if (ligne) await ctx.db.patch("sequences", ligne._id, { parNous: true });
+    return resultat;
   },
 });
 
