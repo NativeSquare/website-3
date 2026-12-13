@@ -87,7 +87,12 @@ export const lead = internalAction({
     /* Le formulaire Meta pose deux questions de plus (proprietaire, chiffre
        d'affaires). Le quiz du site, lui, les pose apres le contact et remplit aussi
        `delai` : son bloc plus bas reste inchange. */
-    if (!general && !lead.delai && (lead.role || lead.chiffreAffaires)) {
+    if (!general && !lead.delai && (lead.installations || lead.camions)) {
+      /* Le formulaire Meta du 13/12/2026 : installations, camions, proprietaire. */
+      lignes.push(
+        `Installs/month: ${echapper(lead.installations ?? "?")} | Trucks: ${echapper(lead.camions ?? "?")} | Role: ${echapper(lead.role ?? "?")}`,
+      );
+    } else if (!general && !lead.delai && (lead.role || lead.chiffreAffaires)) {
       lignes.push(
         `Role: ${echapper(lead.role ?? "?")} | Revenue: ${echapper(lead.chiffreAffaires ?? "?")}`,
       );

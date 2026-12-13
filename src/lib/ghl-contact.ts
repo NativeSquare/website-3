@@ -15,6 +15,8 @@ export type LeadPourGhl = {
   zone?: string;
   role?: string;
   chiffreAffaires?: string;
+  installations?: string;
+  camions?: string;
   origine?: string;
 };
 
@@ -50,10 +52,15 @@ export function contactGhl(lead: LeadPourGhl): ContactGhl {
 
 export function noteGhl(lead: LeadPourGhl): string {
   const formulaireMeta = lead.origine?.startsWith(ORIGINE_META) === true;
+  /* Le formulaire Meta du 13/12/2026 ne pose plus la capacite : sans elle, pas de
+     ligne « not given » a cote des installations et des camions. */
+  const capacite = lead.capacite ?? (lead.installations || lead.camions ? undefined : "not given");
   return [
     formulaireMeta ? "Lead from the Meta instant form." : "Lead from the HVAC landing page.",
     lead.origine ? `Source: ${lead.origine}` : undefined,
-    `Jobs per month: ${lead.capacite ?? "not given"}`,
+    capacite ? `Jobs per month: ${capacite}` : undefined,
+    lead.installations ? `Installs per month: ${lead.installations}` : undefined,
+    lead.camions ? `Trucks: ${lead.camions}` : undefined,
     `Area: ${lead.zone ?? "not given"}`,
     lead.role ? `Role: ${lead.role}` : undefined,
     lead.chiffreAffaires ? `Monthly revenue: ${lead.chiffreAffaires}` : undefined,

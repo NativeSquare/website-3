@@ -44,14 +44,25 @@ export function jourDeCadence(creeLe: number, maintenant: number, fuseau: string
 
 export type TacheGhl = { titre: string; corps: string };
 
-type Lead = { prenom: string; telephone: string; zone?: string; capacite?: string };
+type Lead = {
+  prenom: string;
+  telephone: string;
+  zone?: string;
+  capacite?: string;
+  installations?: string;
+  camions?: string;
+};
 
 /* Les taches du jour : une par appel, pour qu'on puisse les cocher une a une. */
 export function tachesDuJour(jour: number, lead: Lead): TacheGhl[] {
   if (jour < 1 || jour > 14) return [];
   const fiche = [
     `${lead.prenom} | ${lead.telephone}`,
-    `Area: ${lead.zone ?? "?"} | Jobs/month: ${lead.capacite ?? "?"}`,
+    /* Le formulaire Meta du 13/12/2026 ne donne ni zone ni capacite : installations
+       et camions a la place. */
+    lead.installations || lead.camions
+      ? `Installs/month: ${lead.installations ?? "?"} | Trucks: ${lead.camions ?? "?"}`
+      : `Area: ${lead.zone ?? "?"} | Jobs/month: ${lead.capacite ?? "?"}`,
     "Call between 9:00 am and 7 pm his time. Never more than 3 calls to him in 24 hours.",
   ].join("\n");
   const jourTexte = `D${jour}/14`;

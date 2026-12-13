@@ -385,7 +385,8 @@ function memeTexte(a: string, b: string): boolean {
  * Les leads du formulaire instantane de Meta. Meta ne pousse rien chez nous tout
  * seul : un pont (Zapier ou Make) declenche a chaque lead et envoie ici un JSON
  * ou un formulaire (`full_name`, `email`, `phone`, `jobs_per_month`, `area`,
- * `ad_name`, `form_name`). La fiche rejoint la table `leads` et l'alerte Slack
+ * `owner`, `monthly_revenue`, et depuis le formulaire du 13/12/2026
+ * `installs_per_month` et `trucks`, `ad_name`, `form_name`). La fiche rejoint la table `leads` et l'alerte Slack
  * part : on appelle sans attendre une reservation. Quand la personne reserve sur
  * Cal.com avec le meme e-mail, la route `/cal/booking` retrouve la fiche et
  * demarre la sequence, textos compris si l'accord a ete donne dans le formulaire.

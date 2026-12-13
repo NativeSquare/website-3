@@ -132,6 +132,13 @@ export default defineSchema({
     zone: v.optional(v.string()),
     sourcesChantiers: v.optional(v.array(v.string())),
     chiffreAffaires: v.optional(v.string()),
+    /* Les deux questions du formulaire Meta du 13/12/2026, qui remplacent la
+       capacite et le chiffre d'affaires declare : combien d'installations ou de
+       remplacements par mois en moyenne, et combien de camions. Texte tel que la
+       personne l'a choisi (« 5 to 9 installs », « 3 to 4 trucks »). Absents des
+       leads d'avant. */
+    installations: v.optional(v.string()),
+    camions: v.optional(v.string()),
     delai: v.optional(v.string()),
     role: v.optional(v.string()),
     siteWeb: v.optional(v.string()),

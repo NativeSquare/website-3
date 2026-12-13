@@ -56,6 +56,8 @@ export const recents = internalQuery({
       telephone: v.string(),
       zone: v.optional(v.string()),
       capacite: v.optional(v.string()),
+      installations: v.optional(v.string()),
+      camions: v.optional(v.string()),
       creeLe: v.number(),
       ghlContactId: v.string(),
       ghlOpportunityId: v.string(),
@@ -74,6 +76,8 @@ export const recents = internalQuery({
       telephone: string;
       zone?: string;
       capacite?: string;
+      installations?: string;
+      camions?: string;
       creeLe: number;
       ghlContactId: string;
       ghlOpportunityId: string;
@@ -92,6 +96,8 @@ export const recents = internalQuery({
         telephone: lead.telephone,
         ...(lead.zone ? { zone: lead.zone } : {}),
         ...(lead.capacite ? { capacite: lead.capacite } : {}),
+        ...(lead.installations ? { installations: lead.installations } : {}),
+        ...(lead.camions ? { camions: lead.camions } : {}),
         creeLe: lead._creationTime,
         ghlContactId: lead.ghlContactId,
         ghlOpportunityId: lead.ghlOpportunityId,

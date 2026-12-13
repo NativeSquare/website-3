@@ -21,6 +21,11 @@ export type LeadMeta = {
      et « What does your company bring in per month? » (`chiffreAffaires`). */
   role?: string;
   chiffreAffaires?: string;
+  /* Le formulaire du 13/12/2026 : « On average, how many installs or replacements
+     does your company do per month? » et « How many trucks does your company have
+     on the road? ». Il ne pose plus la capacite ni le chiffre d'affaires. */
+  installations?: string;
+  camions?: string;
   /* « Meta instant form | ad: H1 question | form: ... » : ce que l'alerte Slack
      affiche a la place de la pub de la visite, qu'un lead Meta n'a pas. */
   origine: string;
@@ -103,6 +108,8 @@ export function lireLeadMeta(brut: unknown): LeadMeta | null {
     zone: premier(b, ["area", "zip_code", "zone"]),
     role: roleDepuisReponse(premier(b, ["owner", "is_owner", "role"])),
     chiffreAffaires: premier(b, ["monthly_revenue", "revenue", "chiffre_affaires"]),
+    installations: premier(b, ["installs_per_month", "installs", "installations"]),
+    camions: premier(b, ["trucks", "camions"]),
     origine,
   };
 }
