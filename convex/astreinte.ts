@@ -5,22 +5,26 @@ import type { Id } from "./_generated/dataModel";
 import { appeler, identifiants } from "./ghl";
 import { leadDeTest, lireJours, telephoneUS } from "../src/lib/relance";
 import {
+  aEuUnAppel,
   demandeSmith,
-  etatAppel,
   quiEstDastreinte,
-  type EtatAppel,
   type MessageGhl,
   type ReglagesAstreinte,
 } from "../src/lib/astreinte";
 
 /**
- * Nouveau lead -> la personne d'astreinte est appelee, sinon Smith.ai (03/12/2026).
+ * Nouveau lead -> la personne d'astreinte est appelee ; si personne n'a appele le
+ * lead au bout de 10 minutes, Smith.ai (03/12/2026, regle changee le 14/12/2026).
  *  1. `lancer` : le contact HighLevel est assigne a la personne d'astreinte puis
  *     recoit le tag `astreinte-appel`. Le workflow GHL « Astreinte - New lead »
  *     (declencheur : ce tag, action Call, 60 s) fait sonner son telephone ; une
- *     touche lance l'appel au lead.
- *  2. `verifier`, 2 minutes apres : on relit les appels du contact.
- *  3. `fallback` : personne n'a repondu, le lead part a Smith.ai.
+ *     touche lance l'appel au lead. `lancer` programme aussi le controle ci-dessous.
+ *  2. `controlerRepli`, 10 minutes apres l'arrivee du lead : si le lead a reserve un
+ *     creneau, ou si la fiche montre un appel avec lui (repondu ou non, dans un sens
+ *     ou dans l'autre), on ne fait rien. Sinon `fallback`.
+ *  3. `fallback` : personne n'a appele le lead, il part a Smith.ai. C'est le seul
+ *     chemin vers Smith.ai : il ne part ni apres un appel d'astreinte rate, ni quand
+ *     personne n'est de garde, avant ces 10 minutes.
  * Depuis le 03/12/2026 il n'y a plus d'alarme Pushover : sans ASTREINTE_ACTIVE=1,
  * rien ne sonne a l'arrivee d'un lead.
  *
@@ -43,8 +47,9 @@ import {
  */
 
 const TAG = "astreinte-appel";
-const DELAI_CONTROLE_MS = 2 * 60 * 1000;
-/* Tant que GHL ne dit ni reponse ni echec (appel en cours), on relit. */
+/* Delai avant Smith.ai : personne n'a appele le lead depuis son arrivee. */
+const DELAI_REPLI_MS = 10 * 60 * 1000;
+/* GHL illisible au controle : on relit, trois fois en tout. */
 const DELAI_RELECTURE_MS = 60 * 1000;
 const CONTROLES_MAX = 3;
 const URL_SMITH = "https://app.smith.ai/api/vr/v1/outbound/";
@@ -136,13 +141,22 @@ export const lancer = internalAction({
       return null;
     }
 
+    /* Le filet, programme avant tout le reste : dans 10 minutes on regarde si
+       quelqu'un a appele ce lead, quoi qu'il arrive de l'appel d'astreinte. */
+    await ctx.scheduler.runAfter(DELAI_REPLI_MS, internal.astreinte.controlerRepli, {
+      leadId,
+      depuis: Date.now(),
+      essai: 1,
+    });
+
     const qui = (essai && forcer) || quiEstDastreinte(Date.now(), reglages());
     const utilisateur = qui ? utilisateurDe(qui) : undefined;
     if (!utilisateur) {
-      await ctx.scheduler.runAfter(0, internal.astreinte.fallback, {
+      console.log(
+        "[astreinte] personne a faire sonner",
+        qui ? `(identifiant GHL manquant pour ${qui})` : "(personne d'astreinte a cette heure)",
         leadId,
-        raison: qui ? `identifiant GHL manquant pour ${qui}` : "personne d'astreinte a cette heure",
-      });
+      );
       return null;
     }
 
@@ -151,19 +165,19 @@ export const lancer = internalAction({
       await exiger(await appeler(acces.jeton, "PUT", fiche, { assignedTo: utilisateur }), "assignation");
       /* Le tag est retire puis pose : le workflow ne part qu'a l'ajout. */
       await appeler(acces.jeton, "DELETE", `${fiche}/tags`, { tags: [TAG] });
-      const depuis = Date.now();
       await exiger(await appeler(acces.jeton, "POST", `${fiche}/tags`, { tags: [TAG] }), "tag");
       console.log("[astreinte] appel lance pour", qui, leadId);
-      await ctx.scheduler.runAfter(DELAI_CONTROLE_MS, internal.astreinte.verifier, { leadId, depuis, essai: 1 });
     } catch (erreur) {
       console.error("[astreinte] appel non lance", leadId, erreur);
-      await ctx.scheduler.runAfter(0, internal.astreinte.fallback, { leadId, raison: "appel GHL non lance" });
     }
     return null;
   },
 });
 
-export const verifier = internalAction({
+/* 10 minutes apres l'arrivee du lead : Smith.ai seulement si personne ne l'a appele
+   et qu'il n'a pas reserve. A la lecture de GHL qui echoue, trois essais a une
+   minute, puis Smith.ai (demande d'Alexandre, 14/12/2026). */
+export const controlerRepli = internalAction({
   args: { leadId: v.id("leads"), depuis: v.number(), essai: v.number() },
   returns: v.null(),
   handler: async (ctx, { leadId, depuis, essai }): Promise<null> => {
@@ -171,28 +185,34 @@ export const verifier = internalAction({
     const lead = await ctx.runQuery(internal.leads.parId, { leadId });
     if (!acces || !lead?.ghlContactId) return null;
 
-    const relire = () =>
-      ctx.scheduler.runAfter(DELAI_RELECTURE_MS, internal.astreinte.verifier, { leadId, depuis, essai: essai + 1 });
-
-    let etat: EtatAppel;
-    try {
-      etat = etatAppel(await messagesDuContact(acces.jeton, acces.lieu, lead.ghlContactId), depuis);
-    } catch (erreur) {
-      console.error("[astreinte] lecture GHL impossible", leadId, essai, erreur);
-      if (essai < CONTROLES_MAX) await relire();
-      else await ctx.scheduler.runAfter(0, internal.astreinte.fallback, { leadId, raison: "GHL illisible" });
+    if (lead.statut === "reserve") {
+      console.log("[astreinte] controle : le lead a reserve un creneau, pas de Smith.ai", leadId);
       return null;
     }
-    console.log("[astreinte] controle", essai, etat, leadId);
 
-    if (etat === "pas_joint") {
-      await ctx.scheduler.runAfter(0, internal.astreinte.fallback, { leadId, raison: "pas de reponse a l'appel" });
-    } else if (etat === "absent") {
-      /* L'appel apparait dans GHL en quelques secondes : s'il n'y est pas, le workflow n'a pas tourne. */
-      await ctx.scheduler.runAfter(0, internal.astreinte.fallback, { leadId, raison: "aucun appel parti de GHL" });
-    } else if (etat === "en_cours") {
-      /* Toujours ni reponse ni echec apres les relectures : la personne est en ligne. */
-      if (essai < CONTROLES_MAX) await relire();
+    let appele: boolean;
+    try {
+      appele = aEuUnAppel(await messagesDuContact(acces.jeton, acces.lieu, lead.ghlContactId), depuis);
+    } catch (erreur) {
+      console.error("[astreinte] lecture GHL impossible", leadId, essai, erreur);
+      if (essai < CONTROLES_MAX) {
+        await ctx.scheduler.runAfter(DELAI_RELECTURE_MS, internal.astreinte.controlerRepli, {
+          leadId,
+          depuis,
+          essai: essai + 1,
+        });
+      } else {
+        await ctx.scheduler.runAfter(0, internal.astreinte.fallback, { leadId, raison: "GHL illisible" });
+      }
+      return null;
+    }
+    console.log("[astreinte] controle", essai, appele ? "lead appele, pas de Smith.ai" : "aucun appel", leadId);
+
+    if (!appele) {
+      await ctx.scheduler.runAfter(0, internal.astreinte.fallback, {
+        leadId,
+        raison: "aucun appel au lead 10 minutes apres son arrivee",
+      });
     }
     return null;
   },
@@ -220,7 +240,8 @@ export const fallback = internalAction({
             "Content-Type": "application/json",
             ...(cible.autorisation ? { Authorization: cible.autorisation } : {}),
           },
-          body: JSON.stringify([demandeSmith(lead, cible.resume)]),
+          /* Un objet, pas une liste : l'API repond 400 a une liste (essai du 14/12/2026). */
+          body: JSON.stringify(demandeSmith(lead, cible.resume)),
         });
         statut = reponse.ok ? "" : `${reponse.status} : ${(await reponse.text()).slice(0, 200)}`;
       } catch (erreur) {
@@ -322,6 +343,6 @@ export const quiMaintenant = internalAction({
   handler: async (): Promise<string> => {
     const qui = quiEstDastreinte(Date.now(), reglages());
     const actif = process.env.ASTREINTE_ACTIVE === "1" ? "active" : "eteinte (ASTREINTE_ACTIVE)";
-    return `astreinte ${actif} | maintenant : ${qui ?? "personne, directement Smith.ai"} | identifiant GHL : ${qui && utilisateurDe(qui) ? "pose" : "absent"} | Smith.ai : ${cibleSmith() ? (process.env.SMITH_URL ? "adresse a eux" : "API publique") : "pas regle"}`;
+    return `astreinte ${actif} | maintenant : ${qui ?? "personne (Smith.ai si aucun appel au lead au bout de 10 minutes)"} | identifiant GHL : ${qui && utilisateurDe(qui) ? "pose" : "absent"} | Smith.ai : ${cibleSmith() ? (process.env.SMITH_URL ? "adresse a eux" : "API publique") : "pas regle"}`;
   },
 });
