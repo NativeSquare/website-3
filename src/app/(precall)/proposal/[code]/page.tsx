@@ -78,6 +78,21 @@ export default async function Page({
           place of the weak ones, and a review of your numbers with you each month.
         </p>
 
+        <h2>Your traffic from Google (SEO)</h2>
+        <p>
+          Your new website and your reviews are there to bring you Google traffic you don&rsquo;t pay
+          for on each click. Each installation triggers a review request, your Google Business
+          Profile is set up or cleaned up, and the site is yours, so what it gains stays with you.
+        </p>
+        <p>
+          Those visitors go through the same form, follow-up and tracking as your ad leads, and
+          their qualified appointments count like the others.
+        </p>
+        <p>
+          This builds over months and we can&rsquo;t promise a Google ranking. A dedicated SEO
+          campaign is not part of this agreement. We can add one later by written amendment.
+        </p>
+
         <h2>What it costs</h2>
         <table>
           <tbody>
