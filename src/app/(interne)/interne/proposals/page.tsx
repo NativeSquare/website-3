@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 
 const LIBELLES: Record<string, string> = {
   open: "Page ouverte",
-  summary: "Résumé téléchargé",
-  agreement: "Contrat téléchargé",
+  summary: "PDF téléchargé",
+  test: "Essai technique (pas le prospect)",
 };
 
 export default async function ProposalsPage() {

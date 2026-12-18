@@ -1,34 +1,7 @@
-.prop{padding:104px 20px 72px;background:#fff;color:#10141C;font-family:var(--font-inter),system-ui,sans-serif}
-.prop article{max-width:760px;margin:0 auto;font-size:17px;line-height:1.6}
-.prop .kick{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#0B8A7E}
-.prop h1{margin:0 0 14px;font-size:clamp(30px,5vw,44px);line-height:1.12;font-weight:600}
-.prop h2{margin:42px 0 14px;font-size:25px;line-height:1.2;font-weight:600;break-after:avoid}
-.prop h3{margin:0 0 4px;font-size:17px;font-weight:600}
-.prop p{margin:0 0 12px}
-.prop ul,.prop ol{margin:0 0 14px;padding-left:22px;display:grid;gap:6px}
-.prop ul{list-style:disc}
-.prop ol{list-style:decimal}
-.prop .bloc{margin-bottom:10px;padding:14px 18px;background:#F1F3F8;border-radius:14px;break-inside:avoid}
-.prop .bloc p{margin:0}
-.prop table{width:100%;border-collapse:collapse;margin-bottom:16px}
-.prop th,.prop td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid #E3E6ED}
-.prop th{width:34%;font-weight:600}
-.prop tr{break-inside:avoid}
+.prop{padding:96px 12px 56px;background:#F1F3F8;color:#10141C;font-family:var(--font-inter),system-ui,sans-serif}
+.prop article{max-width:1000px;margin:0 auto}
+.prop img{display:block;width:100%;height:auto;margin-bottom:14px;background:#fff;border-radius:12px}
+.prop p{margin:18px 0 0;text-align:center}
 .prop a{color:#0B8A7E;text-decoration:underline}
-.prop .note{margin-top:22px;font-size:14px;color:#667085}
-.prop-dl{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-.prop .prop-dl a{display:inline-block;padding:14px 20px;border-radius:99px;background:#10141C;color:#fff;font-weight:600;font-size:15px;text-decoration:none}
-.prop .prop-dl a.alt{background:#DCF5F0;color:#0B8A7E}
-
-@media print{
-  @page{margin:16mm 14mm}
-  .site-header,footer,.prop-dl{display:none !important}
-  .bc-main{padding:0 !important;margin:0 !important;overflow:visible !important}
-  .prop{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .prop article{max-width:none;font-size:12px;line-height:1.45}
-  .prop h1{font-size:26px}
-  .prop h2{margin-top:18px;font-size:16px}
-  .prop .bloc{margin-bottom:7px;padding:10px 14px}
-  .prop th,.prop td{padding:8px 8px}
-  .prop h3{font-size:12.5px}
-}
+.prop-dl{display:flex;justify-content:center;margin-bottom:18px}
+.prop .prop-dl a{display:inline-block;padding:14px 22px;border-radius:99px;background:#10141C;color:#fff;font-weight:600;font-size:15px;text-decoration:none}

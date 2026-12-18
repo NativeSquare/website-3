@@ -11,7 +11,7 @@ export async function GET(
 ) {
   const { code, doc } = await params;
   const p = proposition(code);
-  if (!p || (doc !== "summary" && doc !== "agreement")) return new Response(null, { status: 404 });
+  if (!p || doc !== "summary") return new Response(null, { status: 404 });
 
   const fichier = await readFile(
     path.join(process.cwd(), "documents", "proposals", p.cle, `${doc}.pdf`),
@@ -21,7 +21,7 @@ export async function GET(
   return new Response(new Uint8Array(fichier), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${p.fichiers[doc]}"`,
+      "Content-Disposition": `attachment; filename="NativeSquare-${p.prenom}.pdf"`,
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex, nofollow",
     },

@@ -6,6 +6,7 @@ import { noter } from "../../../../../lib/propositions-suivi";
 export async function POST(requete: Request, { params }: { params: Promise<{ code: string }> }) {
   const p = proposition((await params).code);
   if (!p) return new Response(null, { status: 404 });
-  await noter(requete, p.cle, "open");
+  // ?test : essai technique apres mise en ligne, range a part.
+  await noter(requete, p.cle, new URL(requete.url).searchParams.has("test") ? "test" : "open");
   return new Response(null, { status: 204 });
 }

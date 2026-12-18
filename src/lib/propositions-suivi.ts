@@ -7,7 +7,7 @@ import { api } from "../../convex/_generated/api";
 export async function noter(
   requete: Request,
   cle: string,
-  evenement: "open" | "summary" | "agreement",
+  evenement: "open" | "summary" | "test",
 ) {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL;
   const secret = process.env.MOTEUR_SECRET;
