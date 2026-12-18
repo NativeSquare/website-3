@@ -37,7 +37,7 @@ const QUESTIONS: [string, string][] = [
   ["What do you get besides the appointments?", "The seven pieces listed above, including the website and the tracking tool."],
   ["Who owns the website, the ad account and the customer data?", "You do."],
   ["Who follows up with the people who don't answer?", "We do, automatically and by phone."],
-  ["Is there a monthly minimum or a minimum term?", "Yes. A 2 month minimum term, and from month 3 a minimum of $1,000 a month."],
+  ["Is there a minimum term?", "Yes, 2 months from the day the ads go live."],
   ["When do you pay the setup fee?", "$300 at signature. The other $3,700 only after your first installed job from our system."],
 ];
 
@@ -100,7 +100,6 @@ export default async function Page({
             <tr><th>At signature</th><td><b>$300</b>, part of the setup fee.</td></tr>
             <tr><th>After your first win</th><td><b>$3,700</b>, the rest of the $4,000 setup fee (website included), due within 7 days. No first win, no balance.</td></tr>
             <tr><th>Then</th><td><b>$200</b> per qualified appointment scheduled after your first win. We never charge per lead.</td></tr>
-            <tr><th>From month 3</th><td>A minimum of <b>$1,000</b> a month. In months 1 and 2 you only pay appointments that are due.</td></tr>
             <tr><th>Ads, paid to Meta</th><td>At least <b>$2,500</b> a month ($5,000 recommended), paid by you directly to Meta from the day the ads run.</td></tr>
           </tbody>
         </table>
