@@ -34,6 +34,10 @@ const nextConfig: NextConfig = {
   /* Exige par le relais : sans ca, Next ajoute une redirection qui casse
      l'ingestion. */
   skipTrailingSlashRedirect: true,
+  /* Les PDF des propositions sont lus par une route : a embarquer sur Vercel. */
+  outputFileTracingIncludes: {
+    "/api/proposal/[code]/[doc]": ["./documents/proposals/**/*"],
+  },
   images: {
     qualities: [75, 90],
     remotePatterns: [
