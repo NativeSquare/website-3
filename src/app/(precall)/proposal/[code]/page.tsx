@@ -78,19 +78,20 @@ export default async function Page({
           place of the weak ones, and a review of your numbers with you each month.
         </p>
 
-        <h2>Your traffic from Google (SEO)</h2>
+        <h2>Your SEO and GEO strategy</h2>
         <p>
-          Your new website and your reviews are there to bring you Google traffic you don&rsquo;t pay
-          for on each click. Each installation triggers a review request, your Google Business
-          Profile is set up or cleaned up, and the site is yours, so what it gains stays with you.
+          We build a search strategy for your business. We create the pages that matter and optimize
+          them for what homeowners in your area search, both on classic Google search and in AI tools
+          such as ChatGPT (GEO).
         </p>
         <p>
-          Those visitors go through the same form, follow-up and tracking as your ad leads, and
-          their qualified appointments count like the others.
+          It works with your reviews and your Google Business Profile to bring you traffic you don&rsquo;t
+          pay for on each click. Those visitors go through the same form, follow-up and tracking as your
+          ad leads, and their qualified appointments count like the others.
         </p>
         <p>
-          This builds over months and we can&rsquo;t promise a Google ranking. A dedicated SEO
-          campaign is not part of this agreement. We can add one later by written amendment.
+          This builds over months, and we can&rsquo;t promise a ranking or a mention by an AI tool. Link
+          building and further content production are not part of this agreement.
         </p>
 
         <h2>What it costs</h2>
