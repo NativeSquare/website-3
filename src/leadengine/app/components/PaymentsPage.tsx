@@ -96,7 +96,7 @@ export default function PaymentsPage({ onNav }: { onNav: (to: string) => void })
           </p>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-stone-600">
             <li>In Stripe: Developers → API keys → copy the Secret key.</li>
-            <li>Save it as <code className="rounded bg-stone-100 px-1">STRIPE_SECRET_KEY</code> in the app's settings on Vercel, then redeploy.</li>
+            <li>Save it as <code className="rounded bg-stone-100 px-1">STRIPE_SECRET_KEY</code> in the Convex environment variables.</li>
             <li>Come back here and press Sync from Stripe.</li>
           </ol>
           <p className="mt-3 text-xs text-stone-500">Using Claude? Say "connect Stripe" in your project folder and it walks you through it.</p>

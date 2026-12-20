@@ -68,10 +68,10 @@ function ConnectionsCard({ env, err, onNav }: { env: Env | null; err: string | n
   const rows: { name: string; on: boolean | null; note: string; action?: { label: string; href?: string; onClick?: () => void } }[] = env
     ? [
         { name: 'Database and logins', on: true, note: 'Convex. Realtime on.' },
-        { name: 'Meta ads', on: env.meta, note: env.meta ? 'Token set. Each client\'s ad account, page and pixel are connected on their Settings tab.' : 'META_ACCESS_TOKEN is not set on Vercel. docs/03-meta-system-user.md.' },
-        { name: 'Stripe', on: env.stripe && env.stripe_webhook, note: env.stripe ? (env.stripe_webhook ? 'Key and webhook set: the trial, subscriptions and the Payments page.' : 'Key set, webhook missing: payments will not land on their own. docs/04-stripe.md.') : 'Not set. Clients can still be marked paid by hand. docs/04-stripe.md.' },
+        { name: 'Meta ads', on: env.meta, note: env.meta ? 'Token set. Each client\'s ad account, page and pixel are connected on their Settings tab.' : 'META_ACCESS_TOKEN is not set in the Convex environment variables.' },
+        { name: 'Stripe', on: env.stripe && env.stripe_webhook, note: env.stripe ? (env.stripe_webhook ? 'Key and webhook set: the trial, subscriptions and the Payments page.' : 'Key set, webhook missing: payments will not land on their own. Set in the Convex environment variables..') : 'Not set. Clients can still be marked paid by hand. docs/04-stripe.md.' },
         { name: 'Email (Resend)', on: env.resend, note: env.resend ? 'Welcome emails and login links go out from the app.' : 'Not set. Convex sends the login emails instead (slow, a few an hour). docs/05-resend.md.' },
-        { name: 'Google Drive', on: env.google && env.drive, note: env.google ? (env.drive ? 'Shared drive mapped: client folders, the Library, reports.' : 'Service account set, shared drive not mapped yet: node scripts/drive-setup.mjs.') : 'Not set. The app runs without Drive; nothing is filed. docs/06-google-drive.md.', action: env.drive_url ? { label: 'Open Drive', href: env.drive_url } : undefined },
+        { name: 'Google Drive', on: env.google && env.drive, note: env.google ? (env.drive ? 'Shared drive mapped: client folders, the Library, reports.' : 'Service account set, shared drive not mapped yet: node scripts/drive-setup.mjs.') : 'Not set. The app runs without Drive; nothing is filed. Set up with scripts/leadengine/drive-setup.mjs.', action: env.drive_url ? { label: 'Open Drive', href: env.drive_url } : undefined },
         { name: 'GoHighLevel (Sales CRM)', on: env.ghl ? (env.ghl_pipeline ? true : null) : false, note: env.ghl ? `${env.ghl_location ?? 'Connected'}${env.ghl_pipeline ? ` · ${env.ghl_pipeline}` : ' · pick the pipeline in the Sales CRM'}${env.ghl_last_pull ? ` · synced ${relTime(env.ghl_last_pull)}` : ''}${env.ghl_error ? ` · last error: ${env.ghl_error}` : ''}` : 'Optional. Keeps the Sales CRM in step with your own sub-account.', action: { label: env.ghl ? 'Open Sales CRM' : 'Connect', onClick: () => onNav('/crm') } },
         { name: 'Push notifications', on: env.push, note: env.push ? 'Keys set. Turn them on per device below.' : 'VAPID keys not set: node scripts/doctor.mjs explains.' },
         { name: 'Chat runner', on: env.launch_secret, note: env.launch_secret ? 'LAUNCH_SECRET set: Claude in chat can read and update this app (launch/launch.py).' : 'LAUNCH_SECRET not set: the chat side cannot talk to the app.' },
@@ -83,7 +83,7 @@ function ConnectionsCard({ env, err, onNav }: { env: Env | null; err: string | n
       <div className="flex items-start justify-between gap-2">
         <div>
           <Label>Connections</Label>
-          <p className="mt-1 text-xs text-stone-500">Set on the server (Vercel env) or by the setup scripts. Values never show here, only whether they are set.</p>
+          <p className="mt-1 text-xs text-stone-500">Set in the Convex environment variables or by the setup scripts. Values never show here, only whether they are set.</p>
         </div>
       </div>
       {err && <p className="mt-3 text-xs text-red-600">{err}</p>}
