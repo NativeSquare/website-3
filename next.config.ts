@@ -16,7 +16,20 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
+    /* Le serveur du systeme client vit dans Convex ; on le sert sous notre
+       domaine. /api/lead est deja pris par le site : ses leads a lui passent par
+       /api/client-lead. */
+    const convex = process.env.NEXT_PUBLIC_CONVEX_SITE_URL;
+    const systeme = convex
+      ? [
+          ...["accounts", "drive", "invite", "launch", "meta", "onboarding", "payments", "push", "review", "stripe", "stripe-webhook"].map(
+            (nom) => ({ source: `/api/${nom}`, destination: `${convex}/leadengine/api/${nom}` }),
+          ),
+          { source: "/api/client-lead", destination: `${convex}/leadengine/api/lead` },
+        ]
+      : [];
     return [
+      ...systeme,
       {
         source: `${RELAIS}/static/:path*`,
         destination: "https://eu-assets.i.posthog.com/static/:path*",

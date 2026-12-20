@@ -9,4 +9,7 @@ const crons = cronJobs();
    Paris. */
 crons.cron("taches d'appel de la setter, 7 h Paris", "0 5,6 * * *", internal.cadence.preparerJournee, {});
 
+/* Systeme client : synchro Meta de tous les clients (convex/leadengine/serveur.ts). */
+crons.cron("leadengine, synchro Meta", "0 6 * * *", internal.leadengine.serveur.synchroMeta, {});
+
 export default crons;

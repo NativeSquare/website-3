@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { leadengineTables } from "./leadengine/tables";
 
 /* Meme forme que `AttributionPub` (src/lib/attribution-ghl.ts), partagee entre le
    schema et la mutation qui l'ecrit. */
@@ -20,6 +21,9 @@ export const attributionPubValidateur = v.object({
  * Doctrine : atlas/agence/acquisition/moteur-de-mesure.md
  */
 export default defineSchema({
+  /* Le systeme client : convex/leadengine/tables.ts */
+  ...leadengineTables,
+
   /**
    * Une ligne par arrivee. `visiteId` est frappe par le site et voyage ensuite
    * jusqu'a Cal.com, c'est lui qui relie la pub au client.

@@ -1,6 +1,7 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { ajouterRoutesLeadEngine } from "./leadengine/routes";
 import {
   lireInvite,
   signatureCalendlyValide,
@@ -429,5 +430,7 @@ http.route({
     return Response.json({ ok: true, leadId, nouveau });
   }),
 });
+
+ajouterRoutesLeadEngine(http);
 
 export default http;
