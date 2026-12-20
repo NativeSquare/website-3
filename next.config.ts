@@ -19,19 +19,28 @@ const nextConfig: NextConfig = {
     /* Le serveur du systeme client vit dans Convex ; on le sert sous notre
        domaine. /api/lead est deja pris par le site : ses leads a lui passent par
        /api/client-lead. */
-    const convex = process.env.NEXT_PUBLIC_CONVEX_SITE_URL;
-    const systeme = convex
+    /* L'adresse HTTP de Convex se deduit de l'adresse du client : meme
+       deploiement, .site au lieu de .cloud. */
+    const convex =
+      process.env.NEXT_PUBLIC_CONVEX_SITE_URL ??
+      process.env.NEXT_PUBLIC_CONVEX_URL?.replace(/\.convex\.cloud\/?$/, ".convex.site");
+    const api = convex
       ? [
           ...["accounts", "drive", "invite", "launch", "meta", "onboarding", "payments", "push", "review", "stripe", "stripe-webhook"].map(
             (nom) => ({ source: `/api/${nom}`, destination: `${convex}/leadengine/api/${nom}` }),
           ),
           { source: "/api/client-lead", destination: `${convex}/leadengine/api/lead` },
-          /* Les liens que le serveur fabrique sont sous /app. */
-          ...["lead", "stripe-webhook", "launch"].map((nom) => ({ source: `/app/api/${nom}`, destination: `${convex}/leadengine/api/${nom}` })),
         ]
       : [];
-    return [
-      ...systeme,
+    /* Les liens que le serveur fabrique sont sous /app, que la page fourre-tout
+       /app/[[...chemin]] attraperait avant une reecriture ordinaire. */
+    const sousApp = convex
+      ? ["lead", "stripe-webhook", "launch"].map((nom) => ({ source: `/app/api/${nom}`, destination: `${convex}/leadengine/api/${nom}` }))
+      : [];
+    return {
+      beforeFiles: sousApp,
+      afterFiles: [
+      ...api,
       {
         source: `${RELAIS}/static/:path*`,
         destination: "https://eu-assets.i.posthog.com/static/:path*",
@@ -44,7 +53,8 @@ const nextConfig: NextConfig = {
         source: `${RELAIS}/:path*`,
         destination: "https://eu.i.posthog.com/:path*",
       },
-    ];
+      ],
+    };
   },
   /* Exige par le relais : sans ca, Next ajoute une redirection qui casse
      l'ingestion. */
