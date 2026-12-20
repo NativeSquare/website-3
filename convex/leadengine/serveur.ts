@@ -33,8 +33,10 @@ async function executer(ctx: ActionCtx, nom: string, req: VercelRequest) {
      vers l'adresse Convex. */
   if (process.env.APP_URL) {
     const app = new URL(process.env.APP_URL);
-    req.headers.host = app.host;
-    req.headers["x-forwarded-host"] = app.host;
+    /* Avec le chemin : `${origine}/go/...` reste sous /app. */
+    const hote = app.host + app.pathname.replace(/\/+$/, "");
+    req.headers.host = hote;
+    req.headers["x-forwarded-host"] = hote;
     req.headers["x-forwarded-proto"] = app.protocol.replace(":", "");
   }
   try {

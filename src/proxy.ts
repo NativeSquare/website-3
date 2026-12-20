@@ -76,6 +76,11 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(NS_LOCALE_HEADER, detectLocale(request));
 
+  /* Les pages du systeme client ne portent ni pixel ni mesure du site : ce sont
+     les visiteurs et les leads de nos clients. */
+  if (/^\/(app|connexion)(\/|$)/.test(request.nextUrl.pathname)) requestHeaders.set("x-ns-systeme", "1");
+  else requestHeaders.delete("x-ns-systeme");
+
   const reponse = NextResponse.next({ request: { headers: requestHeaders } });
   /* La session /interne repart pour 30 jours a chaque visite. Le cookie n'est que
      repose : sa validite reste verifiee par la page (lib/interne.ts). */

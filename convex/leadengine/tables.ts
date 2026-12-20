@@ -43,6 +43,7 @@ const source = texte; // meta_ad, instagram, website, google, walk_in, referral,
 export const leadengineTables = {
   /* Une ligne par personne qui s'est connectee. Son e-mail verifie vit dans le
      composant authEmail ; son role vit dans leTeamMembers. */
+  leVersions: defineTable({ compte: v.string(), table: v.string(), n: v.number() }).index("by_compte_table", ["compte", "table"]),
   leUsers: defineTable({}),
 
   /* ---------- Clients ---------- */

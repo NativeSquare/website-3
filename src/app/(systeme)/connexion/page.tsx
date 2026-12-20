@@ -80,6 +80,7 @@ function Connecte() {
   const moi = useQuery(api.leadengine.users.moi);
   const { signOut } = useAuthActions();
   if (moi === undefined) return <p>Loading…</p>;
+  if (moi) window.location.replace("/app");
   return (
     <div className="flex flex-col gap-3">
       <h1 className="text-2xl">{moi ? `Signed in as ${moi.name}` : "No access"}</h1>

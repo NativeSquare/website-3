@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
             (nom) => ({ source: `/api/${nom}`, destination: `${convex}/leadengine/api/${nom}` }),
           ),
           { source: "/api/client-lead", destination: `${convex}/leadengine/api/lead` },
+          /* Les liens que le serveur fabrique sont sous /app. */
+          ...["lead", "stripe-webhook", "launch"].map((nom) => ({ source: `/app/api/${nom}`, destination: `${convex}/leadengine/api/${nom}` })),
         ]
       : [];
     return [

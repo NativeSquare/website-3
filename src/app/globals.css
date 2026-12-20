@@ -41,6 +41,13 @@
   --shadow-tile: 2px 4px 6px 0 rgba(0, 0, 0, .06);
 }
 
+/* Couleurs de l'application client (/app), posees a l'execution. */
+@theme inline {
+  --color-brand: rgb(var(--le-brand, 6 5 4));
+  --color-accent: rgb(var(--le-accent, 0 131 245));
+  --color-ink: rgb(var(--le-ink, 6 5 4));
+}
+
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--ink);

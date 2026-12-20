@@ -18,6 +18,7 @@ import type * as envoi from "../envoi.js";
 import type * as ghl from "../ghl.js";
 import type * as http from "../http.js";
 import type * as leadengine_acces from "../leadengine/acces.js";
+import type * as leadengine_client from "../leadengine/client.js";
 import type * as leadengine_courrielJournal from "../leadengine/courrielJournal.js";
 import type * as leadengine_db from "../leadengine/db.js";
 import type * as leadengine_noms from "../leadengine/noms.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   ghl: typeof ghl;
   http: typeof http;
   "leadengine/acces": typeof leadengine_acces;
+  "leadengine/client": typeof leadengine_client;
   "leadengine/courrielJournal": typeof leadengine_courrielJournal;
   "leadengine/db": typeof leadengine_db;
   "leadengine/noms": typeof leadengine_noms;

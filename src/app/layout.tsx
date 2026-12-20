@@ -52,7 +52,8 @@ export default async function RootLayout({
   /* Aucun tag tiers en local (next dev) : un test sur localhost ne doit rien
      envoyer a LinkedIn, PostHog, Meta ni Google. En production NODE_ENV vaut
      « production » : rien ne change. */
-  const suivi = process.env.NODE_ENV === "production";
+  const systeme = (await headers()).get("x-ns-systeme") === "1";
+  const suivi = process.env.NODE_ENV === "production" && !systeme;
 
   return (
     <html lang={locale} className={`${figtree.variable} ${inter.variable}`}>
@@ -60,7 +61,7 @@ export default async function RootLayout({
         {children}
         {suivi && <LinkedInInsightTag />}
         {suivi && <Analytique />}
-        <SuiviVisite />
+        {!systeme && <SuiviVisite />}
         {/* Pages anglaises seulement : le trafic des pubs US, pas les
             visiteurs francais. */}
         <MetaPixel actif={suivi && locale === "en"} />

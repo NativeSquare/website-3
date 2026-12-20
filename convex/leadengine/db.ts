@@ -204,12 +204,13 @@ function passe(table: string, doc: Ligne, f: Filtre): boolean {
 /** Une clause de `.or()` : `colonne.operateur.valeur`. */
 function passeTexte(table: string, doc: Ligne, clause: string) {
   const [col, op, ...reste] = clause.split(".");
+  if (op === "not" && reste.join(".") === "is.null") return passe(table, doc, { col, op: "notnull" });
   const val = reste.join(".");
   return passe(table, doc, { col, op, val: op === "is" && val === "null" ? null : val });
 }
 
 /** Les documents qui passent les filtres, en s'appuyant sur un index quand il y en a un. */
-async function chercher(ctx: QueryCtx, table: string, filtres: Filtre[]): Promise<Ligne[]> {
+export async function chercher(ctx: QueryCtx, table: string, filtres: Filtre[]): Promise<Ligne[]> {
   const nom = nomConvex(table);
   const egal = new Map(filtres.filter((f) => f.op === "eq").map((f) => [colonne(table, f.col), f.val]));
 
@@ -260,29 +261,47 @@ function trier(table: string, docs: Ligne[], tris: Tri[]) {
   });
 }
 
-export const lire = internalQuery({
-  args: {
-    table: v.string(),
-    filtres: v.array(v.any()),
-    tris: v.array(v.any()),
-    debut: v.number(),
-    limite: v.union(v.number(), v.null()),
-    avecClient: v.boolean(),
-  },
-  handler: async (ctx, { table, filtres, tris, debut, limite, avecClient }) => {
-    const docs = trier(table, await chercher(ctx, table, filtres), tris);
-    const lignes = docs.slice(debut, limite === null ? undefined : debut + limite).map((d) => versLigne(table, d));
-    /* `select('*, accounts!inner(...)')` */
-    if (avecClient) {
-      for (const l of lignes) {
-        const id = l.account_id ?? l.from_account_id;
-        const compte = id ? await ctx.db.get(id as any) : null;
-        l.accounts = compte ? versLigne("accounts", compte) : null;
-      }
+export type Garde = (doc: Ligne) => boolean;
+
+export const argsLire = {
+  table: v.string(),
+  filtres: v.array(v.any()),
+  tris: v.array(v.any()),
+  debut: v.number(),
+  limite: v.union(v.number(), v.null()),
+  avecClient: v.boolean(),
+};
+type ArgsLire = { table: string; filtres: Filtre[]; tris: Tri[]; debut: number; limite: number | null; avecClient: boolean };
+
+export async function lireLignes(ctx: QueryCtx, { table, filtres, tris, debut, limite, avecClient }: ArgsLire, garde?: Garde) {
+  let docs = await chercher(ctx, table, filtres);
+  if (garde) docs = docs.filter(garde);
+  trier(table, docs, tris);
+  const lignes = docs.slice(debut, limite === null ? undefined : debut + limite).map((d) => versLigne(table, d));
+  /* `select('*, accounts!inner(...)')` */
+  if (avecClient) {
+    for (const l of lignes) {
+      const id = l.account_id ?? l.from_account_id;
+      const compte = id ? await ctx.db.get(id as any) : null;
+      l.accounts = compte ? versLigne("accounts", compte) : null;
     }
-    return { lignes, total: docs.length };
-  },
-});
+  }
+  return { lignes, total: docs.length };
+}
+
+export const lire = internalQuery({ args: argsLire, handler: async (ctx, args) => await lireLignes(ctx, args) });
+
+/* Un compteur par table et par client : les ecrans s'y abonnent pour se
+   rafraichir sans relire les tables. */
+export async function signaler(ctx: MutationCtx, table: string, doc: Ligne) {
+  const compte: string = String((table === "accounts" ? doc._id : doc.account_id) ?? "");
+  const ligne = await ctx.db
+    .query("leVersions")
+    .withIndex("by_compte_table", (q) => q.eq("compte", compte).eq("table", table))
+    .first();
+  if (ligne) await ctx.db.patch(ligne._id, { n: ligne.n + 1 });
+  else await ctx.db.insert("leVersions", { compte, table, n: 1 });
+}
 
 /** Colonnes du serveur vers champs Convex, sans les `undefined`. */
 function champs(table: string, valeurs: Ligne): Ligne {
@@ -322,7 +341,9 @@ async function inserer(ctx: MutationCtx, table: string, valeurs: Ligne) {
   }
   await verifierUnicite(ctx, table, doc);
   const id = await ctx.db.insert(nomConvex(table), doc as any);
-  return (await ctx.db.get(id)) as Ligne;
+  const cree = (await ctx.db.get(id)) as Ligne;
+  await signaler(ctx, table, cree);
+  return cree;
 }
 
 async function modifier(ctx: MutationCtx, table: string, ancien: Ligne, valeurs: Ligne) {
@@ -330,7 +351,9 @@ async function modifier(ctx: MutationCtx, table: string, ancien: Ligne, valeurs:
   if (DEFAUTS[table]?.updated_at && patch.updated_at === undefined) patch.updated_at = maintenant();
   await verifierUnicite(ctx, table, { ...ancien, ...patch }, ancien._id);
   await ctx.db.patch(ancien._id as any, patch as any);
-  return (await ctx.db.get(ancien._id as any)) as Ligne;
+  const neuf = (await ctx.db.get(ancien._id as any)) as Ligne;
+  await signaler(ctx, table, neuf);
+  return neuf;
 }
 
 async function supprimer(ctx: MutationCtx, table: string, doc: Ligne) {
@@ -343,41 +366,60 @@ async function supprimer(ctx: MutationCtx, table: string, doc: Ligne) {
     }
   }
   await ctx.db.delete(doc._id as any);
+  await signaler(ctx, table, doc);
 }
 
-export const ecrire = internalMutation({
-  args: {
-    table: v.string(),
-    op: v.union(v.literal("insert"), v.literal("update"), v.literal("upsert"), v.literal("delete")),
-    valeurs: v.any(),
-    filtres: v.array(v.any()),
-    conflit: v.union(v.string(), v.null()),
-    ignorerDoublons: v.boolean(),
-  },
-  handler: async (ctx, { table, op, valeurs, filtres, conflit, ignorerDoublons }) => {
-    const sortie: Ligne[] = [];
-    const liste: Ligne[] = Array.isArray(valeurs) ? valeurs : [valeurs ?? {}];
-    if (op === "insert") {
-      for (const val of liste) sortie.push(await inserer(ctx, table, val));
-    } else if (op === "upsert") {
-      const colonnes = conflit ? conflit.split(",").map((c) => colonne(table, c.trim())) : (UNIQUES[table]?.[0] ?? ["_id"]);
-      for (const val of liste) {
-        const ancien = await doublon(ctx, table, champs(table, val), colonnes);
-        if (!ancien) sortie.push(await inserer(ctx, table, val));
-        else if (!ignorerDoublons) sortie.push(await modifier(ctx, table, ancien, val));
-      }
-    } else {
-      for (const ancien of await chercher(ctx, table, filtres)) {
-        if (op === "update") sortie.push(await modifier(ctx, table, ancien, liste[0]));
-        else {
-          await supprimer(ctx, table, ancien);
-          sortie.push(ancien);
-        }
+export const argsEcrire = {
+  table: v.string(),
+  op: v.union(v.literal("insert"), v.literal("update"), v.literal("upsert"), v.literal("delete")),
+  valeurs: v.any(),
+  filtres: v.array(v.any()),
+  conflit: v.union(v.string(), v.null()),
+  ignorerDoublons: v.boolean(),
+};
+type ArgsEcrire = { table: string; op: "insert" | "update" | "upsert" | "delete"; valeurs: any; filtres: Filtre[]; conflit: string | null; ignorerDoublons: boolean };
+
+/** `verifier` leve une erreur si la personne n'a pas le droit de toucher cette
+ *  ligne ; la transaction entiere est alors annulee. */
+export async function ecrireLignes(ctx: MutationCtx, { table, op, valeurs, filtres, conflit, ignorerDoublons }: ArgsEcrire, verifier?: (doc: Ligne) => void) {
+  const sortie: Ligne[] = [];
+  const liste: Ligne[] = Array.isArray(valeurs) ? valeurs : [valeurs ?? {}];
+  const creer = async (val: Ligne) => {
+    const doc = await inserer(ctx, table, val);
+    verifier?.(doc);
+    return doc;
+  };
+  const changer = async (ancien: Ligne, val: Ligne) => {
+    verifier?.(ancien);
+    const doc = await modifier(ctx, table, ancien, val);
+    verifier?.(doc);
+    return doc;
+  };
+  if (op === "insert") {
+    for (const val of liste) sortie.push(await creer(val));
+  } else if (op === "upsert") {
+    const colonnes = conflit ? conflit.split(",").map((c) => colonne(table, c.trim())) : (UNIQUES[table]?.[0] ?? ["_id"]);
+    for (const val of liste) {
+      /* `upsert` d'une ligne existante : son `id` la designe. */
+      const parId = !conflit && !CLE_EXTERNE[table] && typeof val.id === "string" ? ctx.db.normalizeId(nomConvex(table), val.id) : null;
+      const ancien = (parId ? ((await ctx.db.get(parId)) as Ligne | null) : null) ?? (await doublon(ctx, table, champs(table, val), colonnes));
+      if (!ancien) sortie.push(await creer(val));
+      else if (!ignorerDoublons) sortie.push(await changer(ancien, val));
+    }
+  } else {
+    for (const ancien of await chercher(ctx, table, filtres)) {
+      if (op === "update") sortie.push(await changer(ancien, liste[0]));
+      else {
+        verifier?.(ancien);
+        await supprimer(ctx, table, ancien);
+        sortie.push(ancien);
       }
     }
-    return sortie.map((d) => versLigne(table, d));
-  },
-});
+  }
+  return sortie.map((d) => versLigne(table, d));
+}
+
+export const ecrire = internalMutation({ args: argsEcrire, handler: async (ctx, args) => await ecrireLignes(ctx, args) });
 
 /** Les deux fonctions SQL : fusion superficielle du `launch` d'un client ou d'une campagne. */
 export const fusionnerLaunch = internalMutation({
@@ -389,6 +431,7 @@ export const fusionnerLaunch = internalMutation({
       if (!compte) return null;
       const launch = { ...(compte.launch ?? {}), ...patch };
       await ctx.db.patch(compte._id, { launch, updated_at: maintenant() });
+      await signaler(ctx, "accounts", compte);
       return launch;
     }
     const cle = ctx.db.normalizeId("leCampaigns", id);
@@ -396,6 +439,7 @@ export const fusionnerLaunch = internalMutation({
     if (!campagne) throw new ConvexError(`campaign not found: ${id}`);
     const launch = { ...(campagne.launch ?? {}), ...patch };
     await ctx.db.patch(campagne._id, { launch, updated_at: maintenant() });
+    await signaler(ctx, "campaigns", campagne);
     if (campagne.is_primary) {
       const compte = await ctx.db.get(campagne.account_id);
       if (compte) await ctx.db.patch(compte._id, { launch: { ...(compte.launch ?? {}), ...patch }, updated_at: maintenant() });
