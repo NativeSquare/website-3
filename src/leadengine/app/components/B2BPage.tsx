@@ -225,12 +225,12 @@ function TargetsSheet({ targets, onClose, onSave }: { targets: Targets; onClose:
     for (const m of B2B_METRICS) {
       const raw = (draft[m.key] ?? '').trim();
       if (!raw) continue;
-      const n = Number(raw.replace(/[£,%\s]/g, ''));
+      const n = Number(raw.replace(/[$,%\s]/g, ''));
       if (isFinite(n)) out[m.key] = m.fmt === 'pct' ? n / 100 : n;
     }
     onSave(out);
   };
-  const unit = (m: MetricDef) => (m.fmt === 'gbp' || m.fmt === 'gbp2' ? '£' : m.fmt === 'pct' ? '%' : m.fmt === 'x' ? 'x' : m.fmt === 'months' ? 'mo' : '');
+  const unit = (m: MetricDef) => (m.fmt === 'gbp' || m.fmt === 'gbp2' ? '$' : m.fmt === 'pct' ? '%' : m.fmt === 'x' ? 'x' : m.fmt === 'months' ? 'mo' : '');
   return (
     <Sheet
       wide
@@ -238,7 +238,7 @@ function TargetsSheet({ targets, onClose, onSave }: { targets: Targets; onClose:
       onClose={onClose}
       footer={
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-stone-500">Leave a box empty for no colour on that tile.</p>
+          <p className="text-xs text-stone-500">Leave a box empty for no color on that tile.</p>
           <button onClick={submit} className={btn.dark}>
             Save targets
           </button>

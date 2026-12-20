@@ -142,7 +142,7 @@ export function delivery(n: Node): { label: string; cls: string; dot: string } {
   return { label: e === 'ARCHIVED' ? 'Archived' : e === 'DELETED' ? 'Deleted' : 'Ended', cls: 'text-stone-400', dot: 'bg-stone-200' };
 }
 
-/** "£20/day · CBO", "£500 lifetime", "Budget on ad sets" for a campaign; "£10/day" or null for an ad set. */
+/** "$20/day · CBO", "$500 lifetime", "Budget on ad sets" for a campaign; "$10/day" or null for an ad set. */
 export function budgetLine(n: Node): string | null {
   if (n.level === 'campaign' && n.campaign) {
     const c = n.campaign;

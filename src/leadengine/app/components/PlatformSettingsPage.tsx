@@ -59,7 +59,7 @@ function AgencyCard() {
         </div>
         <span className="ml-auto flex gap-1">{Object.values(AGENCY.colours).map((c) => <span key={c} className="h-4 w-4 rounded ring-1 ring-stone-200" style={{ background: c }} title={c} />)}</span>
       </div>
-      <p className="mt-3 text-xs text-stone-500">Name, email, colours, logo and the offer (plans, the trial) are files, not settings: <code className="rounded bg-stone-100 px-1">agency/brand.json</code> and <code className="rounded bg-stone-100 px-1">api/_offer.ts</code>. In chat: "change our accent colour to …" or "rename the trial to …", then deploy.</p>
+      <p className="mt-3 text-xs text-stone-500">Name, email, colors, logo and the offer (plans, the trial) are files, not settings: <code className="rounded bg-stone-100 px-1">agency/brand.json</code> and <code className="rounded bg-stone-100 px-1">api/_offer.ts</code>. In chat: "change our accent colour to …" or "rename the trial to …", then deploy.</p>
     </Card>
   );
 }
@@ -67,10 +67,10 @@ function AgencyCard() {
 function ConnectionsCard({ env, err, onNav }: { env: Env | null; err: string | null; onNav: (to: string) => void }) {
   const rows: { name: string; on: boolean | null; note: string; action?: { label: string; href?: string; onClick?: () => void } }[] = env
     ? [
-        { name: 'Database and logins', on: true, note: 'Supabase. Realtime on.' },
+        { name: 'Database and logins', on: true, note: 'Convex. Realtime on.' },
         { name: 'Meta ads', on: env.meta, note: env.meta ? 'Token set. Each client\'s ad account, page and pixel are connected on their Settings tab.' : 'META_ACCESS_TOKEN is not set on Vercel. docs/03-meta-system-user.md.' },
         { name: 'Stripe', on: env.stripe && env.stripe_webhook, note: env.stripe ? (env.stripe_webhook ? 'Key and webhook set: the trial, subscriptions and the Payments page.' : 'Key set, webhook missing: payments will not land on their own. docs/04-stripe.md.') : 'Not set. Clients can still be marked paid by hand. docs/04-stripe.md.' },
-        { name: 'Email (Resend)', on: env.resend, note: env.resend ? 'Welcome emails and login links go out from the app.' : 'Not set. Supabase sends the login emails instead (slow, a few an hour). docs/05-resend.md.' },
+        { name: 'Email (Resend)', on: env.resend, note: env.resend ? 'Welcome emails and login links go out from the app.' : 'Not set. Convex sends the login emails instead (slow, a few an hour). docs/05-resend.md.' },
         { name: 'Google Drive', on: env.google && env.drive, note: env.google ? (env.drive ? 'Shared drive mapped: client folders, the Library, reports.' : 'Service account set, shared drive not mapped yet: node scripts/drive-setup.mjs.') : 'Not set. The app runs without Drive; nothing is filed. docs/06-google-drive.md.', action: env.drive_url ? { label: 'Open Drive', href: env.drive_url } : undefined },
         { name: 'GoHighLevel (Sales CRM)', on: env.ghl ? (env.ghl_pipeline ? true : null) : false, note: env.ghl ? `${env.ghl_location ?? 'Connected'}${env.ghl_pipeline ? ` · ${env.ghl_pipeline}` : ' · pick the pipeline in the Sales CRM'}${env.ghl_last_pull ? ` · synced ${relTime(env.ghl_last_pull)}` : ''}${env.ghl_error ? ` · last error: ${env.ghl_error}` : ''}` : 'Optional. Keeps the Sales CRM in step with your own sub-account.', action: { label: env.ghl ? 'Open Sales CRM' : 'Connect', onClick: () => onNav('/crm') } },
         { name: 'Push notifications', on: env.push, note: env.push ? 'Keys set. Turn them on per device below.' : 'VAPID keys not set: node scripts/doctor.mjs explains.' },
@@ -139,7 +139,7 @@ function ClaudeCard() {
         <button onClick={() => void save(key.trim())} disabled={busy || !key.trim()} className={btn.dark}>{busy ? 'Checking…' : 'Save'}</button>
         {st?.set && <button onClick={() => void save('')} disabled={busy} className={btn.secondary}>Remove</button>}
       </div>
-      {st?.set && st.set_at && <p className="mt-2 text-[11px] text-stone-400">Set {new Date(st.set_at).toLocaleString('en-GB')}{st.by ? ` by ${st.by}` : ''}.</p>}
+      {st?.set && st.set_at && <p className="mt-2 text-[11px] text-stone-400">Set {new Date(st.set_at).toLocaleString('en-US')}{st.by ? ` by ${st.by}` : ''}.</p>}
     </Card>
   );
 }
@@ -156,7 +156,7 @@ function HealthCard() {
       <p className="mt-1 text-xs text-stone-500">Every live client gets a health pill. No lead for 7 days = Watch. Cost per lead above target, or no lead for 14 days = At risk. Click any pill to set it by hand (Very healthy / Healthy / Watch / At risk); your call stays until you clear it. The target below is the fallback for a client without their own (Money tab).</p>
       <div className="mt-3 flex items-end gap-2">
         <label className="text-xs text-stone-500">Target cost per lead
-          <div className="relative mt-1 w-32"><span className="pointer-events-none absolute left-3 top-2 text-sm text-stone-400">£</span><input className={`${input} pl-7`} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} /></div>
+          <div className="relative mt-1 w-32"><span className="pointer-events-none absolute left-3 top-2 text-sm text-stone-400">$</span><input className={`${input} pl-7`} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} /></div>
         </label>
         <button onClick={() => void setDefaultTargetCpl(n)} disabled={!(n > 0) || n === targetCpl} className={`${btn.dark} h-9`}>Save</button>
       </div>

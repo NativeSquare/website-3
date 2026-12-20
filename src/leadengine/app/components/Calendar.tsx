@@ -56,7 +56,7 @@ export default function Calendar({ onOpen, onBook }: { onOpen: (id: string) => v
     return out;
   }, [byDay, selected]);
 
-  const monthLabel = cursor.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const monthLabel = cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
   return (
     <div className="space-y-4">
@@ -152,7 +152,7 @@ export default function Calendar({ onOpen, onBook }: { onOpen: (id: string) => v
       {/* Agenda */}
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <Label>{selected ? new Date(selected).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Next 3 weeks'}</Label>
+          <Label>{selected ? new Date(selected).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Next 3 weeks'}</Label>
           {selected && (
             <button onClick={() => setSelected(null)} className={btn.ghost}>
               Show upcoming
@@ -169,7 +169,7 @@ export default function Calendar({ onOpen, onBook }: { onOpen: (id: string) => v
               <Card key={a.key}>
                 <p className={`border-b border-stone-100 px-4 py-2 text-xs font-semibold ${a.key === todayKey ? 'text-brand' : 'text-stone-500'}`}>
                   {a.key === todayKey ? 'Today · ' : ''}
-                  {a.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}
+                  {a.date.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' })}
                 </p>
                 <ul className="divide-y divide-stone-100">
                   {a.items.map((b) => (

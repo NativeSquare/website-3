@@ -25,10 +25,10 @@ export function suggestHealth(h: HealthInput, now = new Date()): HealthSuggestio
   const since = h.lastLeadAt ?? h.liveSince;
   const days = since ? Math.floor((now.getTime() - new Date(since).getTime()) / 86400000) : null;
   const what = h.lastLeadAt ? 'since the last lead' : 'live with no lead yet';
-  if (h.cpl30 != null && h.targetCpl != null && h.cpl30 > h.targetCpl) return { level: 'risk', reason: `Cost per lead £${h.cpl30.toFixed(2)} is above the £${h.targetCpl} target` };
+  if (h.cpl30 != null && h.targetCpl != null && h.cpl30 > h.targetCpl) return { level: 'risk', reason: `Cost per lead $${h.cpl30.toFixed(2)} is above the $${h.targetCpl} target` };
   if (days != null && days >= RISK_AFTER_DAYS) return { level: 'risk', reason: `${days} days ${what}` };
   if (days != null && days >= WATCH_AFTER_DAYS) return { level: 'watch', reason: `${days} days ${what}` };
-  return { level: 'good', reason: days == null ? 'Live, no lead data yet' : `Lead ${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`}${h.cpl30 != null ? ` · £${h.cpl30.toFixed(2)} per lead` : ''}` };
+  return { level: 'good', reason: days == null ? 'Live, no lead data yet' : `Lead ${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`}${h.cpl30 != null ? ` · $${h.cpl30.toFixed(2)} per lead` : ''}` };
 }
 
 /** Cost per lead over the last 30 days from account_stats: spend ÷ ad leads. Null without spend or without ad leads. */

@@ -104,7 +104,7 @@ export function LaunchButton({ a, r, approved }: { a: Account; r: Readiness; app
             <p className="text-xs text-stone-500">The 7-day {TRIAL.shortLabel} starts today and {a.name} moves to Live.</p>
             {!camp?.campaign_id && (
               <div className="grid grid-cols-2 gap-2">
-                <label className="text-xs text-stone-500">Budget £/day<input className={`${input} mt-1`} value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="numeric" /></label>
+                <label className="text-xs text-stone-500">Budget $/day<input className={`${input} mt-1`} value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="numeric" /></label>
                 <label className="text-xs text-stone-500">Radius (miles)<input className={`${input} mt-1`} value={radius} onChange={(e) => setRadius(e.target.value)} inputMode="numeric" /></label>
               </div>
             )}

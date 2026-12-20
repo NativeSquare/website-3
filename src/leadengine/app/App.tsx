@@ -397,7 +397,7 @@ function NewLeadCard({ lead, ads, onOpen, onClose }: { lead: Lead; ads: Ad[]; on
         </button>
         {wa && (
           <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] text-xs font-semibold text-white">
-            <WaIcon className="h-3.5 w-3.5" /> WhatsApp
+            <WaIcon className="h-3.5 w-3.5" /> Text
           </a>
         )}
       </div>

@@ -32,7 +32,7 @@ export function welcomeEmail(o: { first: string; business: string; portalUrl: st
 <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:20px;border:1px solid #e7e5e4" cellpadding="0" cellspacing="0"><tr><td style="padding:32px">
 <p style="margin:0 0 18px;font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:${AGENCY.colours.accent}">${esc(AGENCY.name)}</p>
 <h1 style="margin:0 0 10px;font-size:26px;line-height:1.15;letter-spacing:-.01em">Your portal is ready, ${esc(o.first)}.</h1>
-<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#57534e">Every enquiry for ${esc(o.business)} lands in one place: who they are, what they want, where they are in the diary. Sign in with this email address, no password needed.</p>
+<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#57534e">Every lead for ${esc(o.business)} lands in one place: who they are, what they want, where they are on your calendar. Sign in with this email address, no password needed.</p>
 <p style="margin:0 0 26px">${btn(o.portalUrl, 'Open your portal')}${o.driveUrl ? btn(o.driveUrl, 'Open your Drive folder', false) : ''}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #f5f5f4"><tr><td style="padding:20px 0 0">
 <p style="margin:0 0 8px;font-size:14px;line-height:1.55"><strong>1. Add your photos and videos.</strong> Real jobs, your team, your van, your place. Phone footage is perfect. As many as you can. ${o.driveUrl ? 'Your folder is shared with this email with edit access.' : ''}</p>
@@ -40,7 +40,7 @@ export function welcomeEmail(o: { first: string; business: string; portalUrl: st
 <p style="margin:0;font-size:14px;line-height:1.55"><strong>3. Anything to add?</strong> <a href="${o.resumeUrl}" style="color:${AGENCY.colours.ink}">Your onboarding link</a> stays open. Change an answer any time.</p>
 </td></tr></table>
 </td></tr></table>
-<p style="max-width:560px;margin:16px 0 0;font-size:12px;line-height:1.5;color:#a8a29e">${esc(AGENCY.name)} · ${esc(AGENCY.description)}${o.whatsapp ? ` Questions? WhatsApp us on ${esc(o.whatsapp)}.` : ''}</p>
+<p style="max-width:560px;margin:16px 0 0;font-size:12px;line-height:1.5;color:#a8a29e">${esc(AGENCY.name)} · ${esc(AGENCY.description)}${o.whatsapp ? ` Questions? Text us on ${esc(o.whatsapp)}.` : ''}</p>
 </td></tr></table></body></html>`;
   const text = `Your portal is ready, ${o.first}.\n\nSign in with this email address, no password needed: ${o.portalUrl}\n${o.driveUrl ? `Your Drive folder (edit access): ${o.driveUrl}\n` : ''}\n1. Add your photos and videos to your folder. Phone footage is perfect.\n2. We build your ads and funnel from what you told us.\n3. Your onboarding link stays open: ${o.resumeUrl}\n\n${AGENCY.name}`;
   return { subject: `Your ${AGENCY.name} portal is ready, ${o.first}`, html, text };

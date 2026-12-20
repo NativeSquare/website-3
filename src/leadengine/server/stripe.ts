@@ -1,7 +1,7 @@
-// Stripe for LeadEngine. PUBLIC (token from the onboarding link): checkout → the £1 Test Drive Checkout URL; verify → confirms the
+// Stripe for LeadEngine. PUBLIC (token from the onboarding link): checkout → the $1 Test Drive Checkout URL; verify → confirms the
 // session on return and marks the trial paid. STAFF: setup (product, prices, webhook endpoint → platform_settings.stripe; returns the
 // webhook secret ONCE for the Vercel env), status, convert (monthly subscription on the saved card), cancel / resume (at period end),
-// sync (re-read the subscription), mark_paid (£1 taken off Stripe), portal (customer billing portal link). Webhooks: api/stripe-webhook.ts.
+// sync (re-read the subscription), mark_paid ($1 taken off Stripe), portal (customer billing portal link). Webhooks: api/stripe-webhook.ts.
 import type { VercelRequest, VercelResponse } from './vercel.js';
 import { admin, audit, authorise, body } from './_shared.js';
 import { applySubscription, applyTrialPayment, ensureCustomer, startSubscription, stripe, stripeMode, stripeReady, stripeSettings, trialCheckoutUrl } from './_stripe.js';
@@ -64,7 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await sb.from('onboarding_steps').upsert({ account_id: acc.id, key: 'payment', title: `${TRIAL.label} paid`, side: 'client', sort: 15, status: 'done', completed_at: now, completed_by: auth.memberId }, { onConflict: 'account_id,key' });
       await note(sb, acc.id, `${TRIAL.label} marked as paid off Stripe${b.note ? ` · ${String(b.note).slice(0, 120)}` : ''}`, auth.memberId);
       await audit(sb, { account_id: acc.id, actor_id: auth.memberId, actor_email: auth.email, action: 'stripe.trial_marked_paid' });
-      return res.status(200).json({ ok: true, message: '£1 marked as paid' });
+      return res.status(200).json({ ok: true, message: '$1 marked as paid' });
     }
     if (!stripeReady()) return res.status(503).json({ ok: false, error: 'Stripe is not connected yet (STRIPE_SECRET_KEY)' });
     if (b.action === 'convert') {
@@ -101,7 +101,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-/** Product, the three monthly prices, the £1 price and the webhook endpoint. Finds before it creates, so it can run again. */
+/** Product, the three monthly prices, the $1 price and the webhook endpoint. Finds before it creates, so it can run again. */
 async function setup(sb: ReturnType<typeof admin>, origin: string) {
   const settings = await stripeSettings(sb);
   let product = settings.product_id;

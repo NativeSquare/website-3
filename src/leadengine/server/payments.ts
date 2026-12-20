@@ -1,6 +1,6 @@
 // The payments ledger, staff only. Stripe writes its own rows through the webhook; these are the human and backfill moves.
 // POST { action: "record", accountId, amount (pounds), kind, method, paid_at?, description? } → a payment taken off Stripe (bank, cash).
-//   A `trial` row also marks the £1 Test Drive paid on the account and ticks the payment step.
+//   A `trial` row also marks the $1 Test Drive paid on the account and ticks the payment step.
 // POST { action: "delete", id } → removes a row that was typed in by hand (Stripe rows are left alone: a sync would bring them back).
 // POST { action: "sync", accountId } → pulls this client's invoices, charges, refunds and subscription from Stripe into the ledger.
 //   Finds the Stripe customer by the client's email when we have no id (payment links sent by hand create their own customer).
@@ -16,7 +16,7 @@ import { TRIAL } from './_offer.js';
 
 const KINDS = ['trial', 'subscription', 'one_off', 'refund'] as const;
 const METHODS = ['stripe', 'bank', 'cash', 'other'] as const;
-const money = (pounds: number) => `£${pounds.toLocaleString('en-GB', { minimumFractionDigits: Number.isInteger(pounds) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const money = (pounds: number) => `$${pounds.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(pounds) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
@@ -31,12 +31,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data: acc } = await sb.from('accounts').select('*').eq('id', accountId).maybeSingle();
       if (!acc) return res.status(404).json({ ok: false, error: 'No such client' });
       const pounds = Number(b.amount);
-      if (!isFinite(pounds) || pounds <= 0) return res.status(400).json({ ok: false, error: 'Amount must be more than £0' });
+      if (!isFinite(pounds) || pounds <= 0) return res.status(400).json({ ok: false, error: 'Amount must be more than $0' });
       const kind = (KINDS as readonly string[]).includes(String(b.kind)) ? (String(b.kind) as (typeof KINDS)[number]) : 'one_off';
       const method = (METHODS as readonly string[]).includes(String(b.method)) ? (String(b.method) as (typeof METHODS)[number]) : 'bank';
       const paidAt = b.paid_at && !isNaN(new Date(String(b.paid_at)).getTime()) ? new Date(String(b.paid_at)).toISOString() : new Date().toISOString();
       const description = b.description ? String(b.description).slice(0, 160) : null;
-      const row = { account_id: acc.id, kind, status: 'paid', amount_pence: Math.round(pounds * 100), currency: 'gbp', description, method, paid_at: paidAt, recorded_by: auth.memberId, raw: { via: 'staff' } };
+      const row = { account_id: acc.id, kind, status: 'paid', amount_pence: Math.round(pounds * 100), currency: 'usd', description, method, paid_at: paidAt, recorded_by: auth.memberId, raw: { via: 'staff' } };
       const { data: ins, error } = await sb.from('payments').insert(row).select('id').single();
       if (error) throw new Error(error.message);
       if (kind === 'trial' && !(acc.billing ?? {}).trial_paid_at) {

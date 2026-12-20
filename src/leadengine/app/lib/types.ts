@@ -176,7 +176,7 @@ export type Account = {
   churn_reason: string | null;
   mrr_gbp: number;
   stripe_customer_id: string | null;
-  /** Stripe's view of this client (api/_stripe.ts): customer, the £1, the card, the subscription. */
+  /** Stripe's view of this client (api/_stripe.ts): customer, the $1, the card, the subscription. */
   billing: {
     customer_id?: string; mode?: 'test' | 'live'; checkout_session_id?: string; checkout_started_at?: string;
     trial_paid_at?: string; trial_via?: 'stripe' | 'manual'; trial_amount?: number; trial_payment_intent?: string | null;
@@ -189,7 +189,7 @@ export type Account = {
   health: AccountHealth | null;
   /** A person's override of the computed health: kept beside the suggestion, shown as "overridden by X". */
   health_override: { level: AccountHealth; by: string | null; by_name?: string | null; at: string; reason: string | null } | null;
-  /** Cost-per-lead target (£) for the Health rule; blank = the Settings default. */
+  /** Cost-per-lead target ($) for the Health rule; blank = the Settings default. */
   target_cpl_gbp: number | null;
   /** Demo data (sample clients): Demo badge, out of MRR / Home to-dos / totals. */
   is_demo: boolean;
@@ -291,7 +291,7 @@ export type AccountNote = { id: string; account_id: string; author_id: string | 
 export const NOTE_KINDS: { key: AccountNoteKind; label: string }[] = [
   { key: 'note', label: 'Note' },
   { key: 'call', label: 'Call' },
-  { key: 'whatsapp', label: 'WhatsApp' },
+  { key: 'whatsapp', label: 'Text' },
   { key: 'email', label: 'Email' },
   { key: 'review', label: 'Review' },
 ];
@@ -407,7 +407,7 @@ export type StatusMeta = {
 const BASE_STATUSES: StatusMeta[] = [
   { key: 'new', label: 'New', short: 'New', group: 'open', hint: 'Just came in, nobody has spoken to them yet', pill: 'bg-stone-100 text-stone-700 ring-stone-200', dot: 'bg-stone-400', row: 'bg-white hover:bg-stone-50', accent: '#a8a29e' },
   { key: 'contacted', label: 'Contacted', short: 'Contacted', group: 'open', hint: 'Messaged or called, nothing booked yet', pill: 'bg-stone-100 text-stone-800 ring-stone-300', dot: 'bg-stone-500', row: 'bg-stone-50 hover:bg-stone-100', accent: '#78716c' },
-  { key: 'booked', label: 'Booked in', short: 'Booked', group: 'open', hint: 'Free class, tour or consult in the diary', pill: 'bg-sky-50 text-sky-800 ring-sky-200', dot: 'bg-sky-500', row: 'bg-sky-50/70 hover:bg-sky-100', accent: '#0ea5e9' },
+  { key: 'booked', label: 'Booked in', short: 'Booked', group: 'open', hint: 'Call or visit on the calendar', pill: 'bg-sky-50 text-sky-800 ring-sky-200', dot: 'bg-sky-500', row: 'bg-sky-50/70 hover:bg-sky-100', accent: '#0ea5e9' },
   { key: 'rescheduled', label: 'Rescheduled', short: 'Resched.', group: 'open', hint: 'Booking moved to a new time', pill: 'bg-indigo-50 text-indigo-800 ring-indigo-200', dot: 'bg-indigo-500', row: 'bg-indigo-50/70 hover:bg-indigo-100', accent: '#6366f1' },
   { key: 'no_show', label: 'No show', short: 'No show', group: 'open', hint: 'Missed their booking, chase to rebook', pill: 'bg-orange-50 text-orange-800 ring-orange-200', dot: 'bg-orange-500', row: 'bg-orange-50/80 hover:bg-orange-100', accent: '#f97316' },
   { key: 'attended', label: 'Attended', short: 'Attended', group: 'open', hint: 'Came in for their session, not signed up yet', pill: 'bg-teal-50 text-teal-800 ring-teal-200', dot: 'bg-teal-500', row: 'bg-teal-50/70 hover:bg-teal-100', accent: '#14b8a6' },
@@ -493,8 +493,8 @@ export type CampaignAddon = 'whatsapp' | 'scheduling';
 export const addonLabel = (addons: CampaignAddon[]): string => {
   const hasW = addons.includes('whatsapp');
   const hasS = addons.includes('scheduling');
-  if (hasW && hasS) return 'Funnel + WhatsApp + Scheduling';
-  if (hasW) return 'Funnel + WhatsApp';
+  if (hasW && hasS) return 'Funnel + Text + Scheduling';
+  if (hasW) return 'Funnel + Text';
   if (hasS) return 'Funnel + Scheduling';
   return 'Funnel';
 };

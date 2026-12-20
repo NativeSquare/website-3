@@ -124,7 +124,7 @@ export default function CrmPage({ onNav }: { onNav: (to: string) => void }) {
         <Card><p className="px-4 py-10 text-center text-sm text-stone-400">Loading…</p></Card>
       ) : shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-200 bg-white px-6 py-10 text-center text-sm text-stone-500">
-          {rows.length === 0 ? <>Nobody in the pipeline yet. Press <b>New prospect</b>, or connect GHL and press Sync. In chat: "add a prospect: Smith Roofing, Leeds, 07…".</> : q ? 'No prospects match.' : 'Nothing in this group.'}
+          {rows.length === 0 ? <>Nobody in the pipeline yet. Press <b>New prospect</b>, or connect GHL and press Sync. In chat: "add a prospect: Smith Heating & Air, Dallas, (555) 123-4567".</> : q ? 'No prospects match.' : 'Nothing in this group.'}
         </div>
       ) : (
         <Card>
@@ -162,7 +162,7 @@ export default function CrmPage({ onNav }: { onNav: (to: string) => void }) {
                       <td className="px-4 py-3 align-middle tabular-nums text-stone-700">{Number(p.value_gbp) > 0 ? gbp(Number(p.value_gbp)) : <span className="text-stone-300">—</span>}</td>
                       <td className="px-4 py-3 align-middle">
                         {p.status === 'call_booked' && p.call_at ? (
-                          <p className="text-xs text-violet-800">Call {fmtDate(p.call_at)} {new Date(p.call_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>
+                          <p className="text-xs text-violet-800">Call {fmtDate(p.call_at)} {new Date(p.call_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</p>
                         ) : p.next_action || p.next_at ? (
                           <p className={`truncate text-xs ${overdue ? 'font-semibold text-red-600' : 'text-stone-700'}`}>{p.next_action || 'Follow up'}{p.next_at ? ` · ${fmtDate(p.next_at)}` : ''}</p>
                         ) : <span className="text-stone-300">—</span>}
@@ -210,7 +210,7 @@ function ProspectSheet({ p, staff, onClose, onSave, onStatus, onNav, ghl }: { p:
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const patch: Partial<Prospect> = {
     name: f.name.trim() || p.name, contact_name: f.contact_name.trim() || null, phone: f.phone.trim() || null, email: f.email.trim() || null, trade: f.trade.trim() || null, area: f.area.trim() || null,
-    website: f.website.trim() || null, source: f.source, value_gbp: Number(f.value.replace(/[£,\s]/g, '')) || 0, call_at: fromLocal(f.call_at), next_action: f.next_action.trim() || null, next_at: fromLocal(f.next_at), notes: f.notes.trim() || null,
+    website: f.website.trim() || null, source: f.source, value_gbp: Number(f.value.replace(/[$,\s]/g, '')) || 0, call_at: fromLocal(f.call_at), next_action: f.next_action.trim() || null, next_at: fromLocal(f.next_at), notes: f.notes.trim() || null,
   };
   const dirty = (Object.keys(patch) as (keyof Prospect)[]).some((k) => (patch[k] ?? null) !== (p[k] ?? null) && !(k === 'value_gbp' && Number(patch.value_gbp) === Number(p.value_gbp)));
   const saveAll = async () => { setBusy(true); await onSave(p, patch); setBusy(false); };
@@ -269,8 +269,8 @@ function ProspectSheet({ p, staff, onClose, onSave, onStatus, onNav, ghl }: { p:
           <Field label="Contact name"><input className={input} value={f.contact_name} onChange={set('contact_name')} /></Field>
           <Field label="Mobile"><input className={input} inputMode="tel" value={f.phone} onChange={set('phone')} /></Field>
           <Field label="Email"><input className={input} type="email" value={f.email} onChange={set('email')} /></Field>
-          <Field label="What they do"><input className={input} value={f.trade} onChange={set('trade')} placeholder="e.g. Roofing" /></Field>
-          <Field label="Area"><input className={input} value={f.area} onChange={set('area')} placeholder="e.g. Leeds" /></Field>
+          <Field label="What they do"><input className={input} value={f.trade} onChange={set('trade')} placeholder="e.g. HVAC" /></Field>
+          <Field label="Area"><input className={input} value={f.area} onChange={set('area')} placeholder="e.g. Dallas" /></Field>
           <Field label="Website"><input className={input} value={f.website} onChange={set('website')} /></Field>
           <Field label="Source"><select className={`${select} w-full`} value={f.source} onChange={set('source')}>{[...new Set([...SOURCES, f.source])].map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
           <Field label="Owner">
@@ -279,7 +279,7 @@ function ProspectSheet({ p, staff, onClose, onSave, onStatus, onNav, ghl }: { p:
               {staff.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </Field>
-          <Field label="Worth a month (£)"><input className={input} inputMode="decimal" value={f.value} onChange={set('value')} placeholder="e.g. 497" /></Field>
+          <Field label="Worth a month ($)"><input className={input} inputMode="decimal" value={f.value} onChange={set('value')} placeholder="e.g. 497" /></Field>
           <Field label="Call booked for"><input className={input} type="datetime-local" value={f.call_at} onChange={set('call_at')} /></Field>
           <Field label="Next action · when">
             <div className="flex gap-2"><input className={input} value={f.next_action} onChange={set('next_action')} placeholder="e.g. Send the proposal" /><input className={`${input} w-40 shrink-0`} type="datetime-local" value={f.next_at} onChange={set('next_at')} /></div>
@@ -319,7 +319,7 @@ function NewProspect({ onClose, onCreated }: { onClose: () => void; onCreated: (
     if (f.name.trim().length < 2) return toast('Give the business a name');
     setBusy(true);
     try {
-      const p = await source.upsertProspect({ name: f.name.trim(), contact_name: f.contact_name.trim() || null, phone: f.phone.trim() || null, email: f.email.trim() || null, trade: f.trade.trim() || null, area: f.area.trim() || null, source: f.source, value_gbp: Number(f.value.replace(/[£,\s]/g, '')) || 0, status: 'new', created_by: me?.id ?? null });
+      const p = await source.upsertProspect({ name: f.name.trim(), contact_name: f.contact_name.trim() || null, phone: f.phone.trim() || null, email: f.email.trim() || null, trade: f.trade.trim() || null, area: f.area.trim() || null, source: f.source, value_gbp: Number(f.value.replace(/[$,\s]/g, '')) || 0, status: 'new', created_by: me?.id ?? null });
       await source.addProspectNote({ prospect_id: p.id, author_id: me?.id ?? null, kind: 'system', body: 'Added by hand' });
       onCreated(p);
     } catch (e) {
@@ -337,12 +337,12 @@ function NewProspect({ onClose, onCreated }: { onClose: () => void; onCreated: (
         </div>
         <input className={input} placeholder="Email" type="email" value={f.email} onChange={set('email')} />
         <div className="grid grid-cols-2 gap-2">
-          <input className={input} placeholder="What they do (e.g. Roofing)" value={f.trade} onChange={set('trade')} />
-          <input className={input} placeholder="Area (e.g. Leeds)" value={f.area} onChange={set('area')} />
+          <input className={input} placeholder="What they do (e.g. HVAC)" value={f.trade} onChange={set('trade')} />
+          <input className={input} placeholder="Area (e.g. Dallas)" value={f.area} onChange={set('area')} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <select className={`${select} w-full`} value={f.source} onChange={set('source')}>{SOURCES.filter((s) => s !== 'ghl').map((s) => <option key={s} value={s}>{s}</option>)}</select>
-          <input className={input} placeholder="Worth a month (£)" inputMode="decimal" value={f.value} onChange={set('value')} />
+          <input className={input} placeholder="Worth a month ($)" inputMode="decimal" value={f.value} onChange={set('value')} />
         </div>
       </div>
     </Sheet>

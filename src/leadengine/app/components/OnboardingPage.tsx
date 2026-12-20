@@ -43,7 +43,7 @@ export default function OnboardingPage({ onNav }: { onNav?: (to: string) => void
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-100">
             <div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${pct}%` }} />
           </div>
-          {isStaff && <p className="mt-2 text-xs text-stone-500">{left ? `${left} screen${left === 1 ? '' : 's'} still to fill in on their link.` : 'Every screen is done.'} What LeadEngine does is on the Launch readiness checklist (Overview).</p>}
+          {isStaff && <p className="mt-2 text-xs text-stone-500">{left ? `${left} screen${left === 1 ? '' : 's'} still to fill in on their link.` : 'Every screen is done.'} What NativeSquare does is on the Launch readiness checklist (Overview).</p>}
         </div>
         <StepList title="Client" side="client" steps={client} editable={isStaff} who={who} />
         {(ours.length > 0 || isStaff) && <StepList title="Extra steps for this client (ours)" side="team" steps={ours} editable={isStaff} who={who} />}
@@ -89,7 +89,7 @@ export default function OnboardingPage({ onNav }: { onNav?: (to: string) => void
               <Row k="Contact" v={[account.contact_name, account.contact_phone, account.contact_email].filter(Boolean).join(' · ')} />
               <Row k="Website" v={account.website} />
               <Row k="Ad account" v={account.meta?.ad_account_id} />
-              <Row k="WhatsApp" v={account.whatsapp_number} />
+              <Row k="Business phone" v={account.whatsapp_number} />
               <Row k="Plan" v={account.plan} />
               <Row k="Added" v={fmtDate(account.created_at)} />
             </dl>

@@ -49,10 +49,10 @@ export default function LeadDrawer({ lead, onClose, onBook, onOpenMember }: { le
   const first = firstName(lead.name);
   const next = upcoming[0] ?? null;
   const templates = [
-    { label: 'Say hello', text: `Hi ${first}, it's ${meName} from ${BRAND.name} 👋 Thanks for getting in touch. When suits you for your ${offer}?` },
-    { label: 'Confirm booking', text: next ? `Hi ${first}, you're booked in for ${next.class_name ?? bookingTypeLabel(next.type).toLowerCase()} on ${fmtDay(next.at)} at ${fmtTime(next.at)} 💪 ${BRAND.address}. Reply if anything changes, see you there!` : `Hi ${first}, shall I get you booked in for ${offerA} this week? Which day suits?` },
-    { label: 'Rebook no-show', text: `Hi ${first}, we missed you today! No stress, want me to book you in for another slot this week?` },
-    { label: 'Follow up', text: `Hi ${first}, how did you find your session? If you want to keep going, the 2 week intro is £65 and I can set it up for you now.` },
+    { label: 'Say hello', text: `Hi ${first}, it's ${meName}. Thanks for reaching out. When is a good time for your ${offer}?` },
+    { label: 'Confirm booking', text: next ? `Hi ${first}, you're booked in for ${next.class_name ?? bookingTypeLabel(next.type).toLowerCase()} on ${fmtDay(next.at)} at ${fmtTime(next.at)}. Reply here if anything changes.` : `Hi ${first}, shall I get you booked in for ${offerA} this week? Which day works?` },
+    { label: 'Rebook no-show', text: `Hi ${first}, we missed you today! No problem, want me to find another time this week?` },
+    { label: 'Follow up', text: `Hi ${first}, did you get a chance to think it over? Happy to answer any question.` },
   ];
   const wa = (text?: string) => waLink(lead.phone, text);
   const tel = telLink(lead.phone);
@@ -93,7 +93,7 @@ export default function LeadDrawer({ lead, onClose, onBook, onOpenMember }: { le
 
         <div className="grid grid-cols-4 gap-2">
           <button onClick={() => setTpl((v) => !v)} disabled={!wa()} className={`${tile} bg-[#25D366] text-white disabled:opacity-40 ${tpl ? 'ring-2 ring-[#25D366]/40 ring-offset-2 ring-offset-stone-100' : ''}`}>
-            <WaIcon className="h-6 w-6" /> WhatsApp
+            <WaIcon className="h-6 w-6" /> Text
           </button>
           <a href={tel ?? undefined} className={`${tile} bg-white text-stone-900 ${tel ? '' : 'pointer-events-none opacity-40'}`}>
             <Icon name="phone" className="h-6 w-6" /> Call
@@ -331,7 +331,7 @@ export default function LeadDrawer({ lead, onClose, onBook, onOpenMember }: { le
           {/* Contact actions */}
           <div className="grid grid-cols-4 gap-2">
             <button onClick={() => setTpl((v) => !v)} disabled={!wa()} className={`${btn.wa} flex-col gap-0.5 py-2 text-xs`}>
-              <WaIcon className="h-5 w-5" /> WhatsApp
+              <WaIcon className="h-5 w-5" /> Text
             </button>
             <a href={tel ?? undefined} className={`${btn.secondary} flex-col gap-0.5 py-2 text-xs ${tel ? '' : 'pointer-events-none opacity-40'}`}>
               <Icon name="phone" className="h-5 w-5" /> Call
@@ -345,7 +345,7 @@ export default function LeadDrawer({ lead, onClose, onBook, onOpenMember }: { le
           </div>
           {tpl && wa() && (
             <div className="rounded-lg border border-[#25D366]/40 bg-[#25D366]/5 p-2">
-              <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Open WhatsApp with a message</p>
+              <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Send a text</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {templates.map((t) => (
                   <a key={t.label} href={wa(t.text) ?? '#'} target="_blank" rel="noreferrer" onClick={() => setTpl(false)} className="rounded-md bg-white px-2.5 py-2 text-xs font-medium text-stone-800 ring-1 ring-stone-200 hover:bg-stone-50">
@@ -444,7 +444,7 @@ export default function LeadDrawer({ lead, onClose, onBook, onOpenMember }: { le
             </div>
             <div>
               <Label>Phone</Label>
-              <input className={`${input} mt-1.5 py-1.5`} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => phone.trim() !== (lead.phone ?? '') && save({ phone: phone.trim() || null })} placeholder="07…" />
+              <input className={`${input} mt-1.5 py-1.5`} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => phone.trim() !== (lead.phone ?? '') && save({ phone: phone.trim() || null })} placeholder="(555) 123-4567" />
             </div>
             <div>
               <Label>Email</Label>

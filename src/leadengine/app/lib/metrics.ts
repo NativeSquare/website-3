@@ -155,7 +155,7 @@ export function clientNumbers(period: Period, d: { leads: Lead[]; bookings: Book
     clientRevenue: won.reduce((a, l) => a + Number(l.value_gbp || 0), 0), adWins, ctr: safeDiv(t.clicks, t.impressions), lastLeadAt,
   };
 }
-/** "In the last 30 days, Acme Gym got 21 leads (18 from ads) at £27.78 per ad lead from £500 of ad spend." or "No leads in the last 30 days. Last lead: Mon 16 Nov." */
+/** "In the last 30 days, Acme Gym got 21 leads (18 from ads) at $27.78 per ad lead from $500 of ad spend." or "No leads in the last 30 days. Last lead: Mon 16 Nov." */
 export function summarySentence(name: string, n: ClientNumbers): string {
   const when = n.period === 'all' ? 'All time' : n.period === 'today' ? 'Today' : `In the ${n.label.toLowerCase()}`;
   if (!n.leads) return `${n.period === 'all' ? 'No leads yet' : `No leads in the ${n.label.toLowerCase()}`}.${n.lastLeadAt ? ` Last lead: ${fmtDay(n.lastLeadAt)}.` : ''}`;

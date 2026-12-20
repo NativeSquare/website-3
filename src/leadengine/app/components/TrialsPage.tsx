@@ -5,7 +5,7 @@ import { fmtDay, gbp, gbp2, num } from '../lib/format';
 import { Icon, btn } from './ui';
 import { Mark } from './ClientsPage';
 
-/** Test Drive rows for Home: where each £1 week is, what it has produced, and (full mode) the decision buttons.
+/** Test Drive rows for Home: where each $1 week is, what it has produced, and (full mode) the decision buttons.
  *  The separate Test Drives page went on 18 Nov 2026 (Sam: every client starts with a Test Drive, so it is a pill on Clients, not a board). */
 export function TrialRows({ accounts, onNav, compact }: { accounts: Account[]; onNav: (to: string) => void; compact?: boolean }) {
   const { stats } = useStore();

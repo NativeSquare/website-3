@@ -782,7 +782,7 @@ export async function extendTrial(id: string, days = 7) {
   const from = Math.max(now, a.trial_ends_at ? new Date(a.trial_ends_at).getTime() : now);
   const ends = new Date(from + days * 86400000).toISOString();
   await patchAccount(id, { trial_ends_at: ends, ...(a.status === 'trial_ended' ? { status: 'trial' as const } : {}) });
-  if (state.account?.id === id) void addAccountNote(`${TRIAL.shortLabel} extended by ${days} days, now ends ${new Date(ends).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`, 'system');
+  if (state.account?.id === id) void addAccountNote(`${TRIAL.shortLabel} extended by ${days} days, now ends ${new Date(ends).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}`, 'system');
 }
 /** Save + verify the client's GHL sub-account (location id + private integration token). The token never comes back to the browser. */
 // ---------- payments ledger (staff) ----------

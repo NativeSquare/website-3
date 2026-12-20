@@ -45,7 +45,7 @@ export default function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => v
     // Cohort funnel: of the leads that came in this period, how far did they get (monotonic, unlike diary counts).
     const cohort = leads.filter((l) => inP(l.created_at));
     const cohortIds = new Set(cohort.map((l) => l.id));
-    // A booking in the diary OR a status set by hand ("Call" / booked, attended…) both move the lead down the funnel.
+    // A booking on the calendar OR a status set by hand ("Call" / booked, attended…) both move the lead down the funnel.
     const bookedIds = new Set([...bookings.filter((b) => cohortIds.has(b.lead_id) && b.status !== 'cancelled').map((b) => b.lead_id), ...cohort.filter((l) => bookedLike(l.status)).map((l) => l.id)]);
     const attendedIds = new Set([...bookings.filter((b) => cohortIds.has(b.lead_id) && b.status === 'attended').map((b) => b.lead_id), ...cohort.filter((l) => attendedLike(l.status)).map((l) => l.id)]);
     const funnel = { leads: cohort.length, booked: bookedIds.size, attended: attendedIds.size, signed: cohort.filter((l) => isWon(l.status)).length };
@@ -76,7 +76,7 @@ export default function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => v
           <h1 className="display text-2xl">
             {greeting}, {me ? firstName(me.name) : 'team'}
           </h1>
-          <p className="text-xs text-stone-500">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="text-xs text-stone-500">{new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
         <div className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <div className="flex shrink-0 gap-1 rounded-lg bg-stone-100 p-1">
@@ -113,7 +113,7 @@ export default function Dashboard({ onOpen, onNav }: { onOpen: (id: string) => v
         <Card className="md:col-span-2">
           <div className="grid grid-cols-2 gap-px bg-stone-200 sm:grid-cols-4">
             <Stat label="Leads" value={num(t.leads)} sub={`${num(t.adLeads)} from ads`} onClick={() => onNav('/leads')} />
-            <Stat label="Bookings" value={num(t.booked)} sub="in the diary this period" onClick={() => onNav('/calendar')} />
+            <Stat label="Bookings" value={num(t.booked)} sub="on the calendar this period" onClick={() => onNav('/calendar')} />
             <Stat label="Show rate" value={pct(showRate)} sub={`${num(t.attended)} showed · ${num(t.noShow)} no-show`} />
             <Stat label={VOCAB.newStat} value={num(t.newMembers)} sub={VOCAB.kind === 'local' || VOCAB.kind === 'medical' ? `${gbp(t.oneOffAdded + t.mrrAdded)} won` : `${gbp(t.mrrAdded)}/mo added`} accent onClick={() => onNav('/members')} />
             <Stat label="Ad spend" value={gbp(t.spend)} sub={`${num(t.impressions)} impressions`} onClick={() => onNav('/ads')} />
@@ -283,7 +283,7 @@ export function BookingRow({ b, lead, team, onOpen, showDay }: { b: Booking; lea
     <li onClick={() => onOpen(lead.id)} className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-stone-50">
       <div className="w-12 shrink-0 text-center">
         <p className="text-sm font-bold tabular-nums">{fmtTime(b.at)}</p>
-        {showDay && <p className="text-[10px] text-stone-400">{new Date(b.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</p>}
+        {showDay && <p className="text-[10px] text-stone-400">{new Date(b.at).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</p>}
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{lead.name}</p>
@@ -309,7 +309,7 @@ export function BookingRow({ b, lead, team, onOpen, showDay }: { b: Booking; lea
         </span>
       )}
       {wa && b.status === 'scheduled' && !past && (
-        <a href={wa} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white" title="WhatsApp reminder">
+        <a href={wa} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white" title="Text reminder">
           <WaIcon className="h-3.5 w-3.5" />
         </a>
       )}

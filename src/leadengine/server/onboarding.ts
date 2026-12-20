@@ -64,7 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const step = String(b.step ?? '');
     // Built-in steps save fields onto the account; any other client-side step on this account is a simple tick.
     if (!CLIENT_STEPS.includes(step) && !steps.some((x) => x.key === step)) return res.status(400).json({ ok: false, error: 'Unknown step' });
-    if (step === 'payment') return res.status(400).json({ ok: false, error: 'The £1 is confirmed by Stripe, not ticked by hand' });
+    if (step === 'payment') return res.status(400).json({ ok: false, error: 'The $1 is confirmed by Stripe, not ticked by hand' });
     const d = (b.data ?? {}) as Record<string, unknown>;
     const patch: Record<string, unknown> = {};
     const s = (k: string) => (d[k] === undefined || d[k] === null ? undefined : String(d[k]).trim().slice(0, 500));
@@ -75,7 +75,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (step === 'area') {
       const address = s('address'), radius = s('radius_miles');
-      const pc = (s('postcode') || address?.match(/[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}/i)?.[0] || '').toUpperCase();
+      const pc = (s('postcode') || address?.match(/\b\d{5}(?:-\d{4})?\b/g)?.pop() || '').trim();
       const geo = pc ? await geocode(pc) : null;
       patch.profile = { ...prof(), ...drop({ address, postcode: geo?.postcode ?? (pc || undefined), radius_miles: radius, lat: geo?.lat, lng: geo?.lng, town: geo?.town ?? undefined, region: geo?.region ?? undefined }) };
       const area = geo?.town ?? (pc ? pc.split(' ')[0].replace(/\d[A-Z]{2}$/, '') : undefined);
@@ -133,7 +133,7 @@ async function start(req: VercelRequest, res: VercelResponse, sb: SB) {
     const { account } = await createAccount(sb, { name, trade, category: inferCategory(trade), website: website || undefined, contact_name, contact_email, contact_phone }, { memberId: null, email: contact_email, via: 'self', drive: false });
     // The first screens are the business step itself, so it is done on arrival.
     await sb.from('onboarding_steps').update({ status: 'done', completed_at: new Date().toISOString(), data: { name, trade, website, contact_name, contact_email, contact_phone } }).eq('account_id', account.id).eq('key', 'business');
-    // When the £1 step is switched on, the next thing they see is Stripe Checkout; the engine starts when they come back.
+    // When the $1 step is switched on, the next thing they see is Stripe Checkout; the engine starts when they come back.
     let checkout_url: string | null = null;
     if (stripeReady()) {
       const steps = await clientSteps(sb, account.id);
@@ -264,17 +264,17 @@ function inferCategory(trade: string): string {
   return 'Other local service';
 }
 
-/** UK postcode → centre point and town, from postcodes.io (free, no key). Null when it isn't a postcode. */
+/** US ZIP code → center point and town, from zippopotam.us (free, no key). Null when it isn't a ZIP. */
 async function geocode(pc: string): Promise<{ lat: number; lng: number; town: string | null; region: string | null; postcode: string } | null> {
-  const clean = pc.toUpperCase().replace(/\s+/g, '');
-  if (!/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(clean)) return null;
+  const zip = pc.match(/^\s*(\d{5})(?:-\d{4})?\s*$/)?.[1];
+  if (!zip) return null;
   try {
-    const r = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(clean)}`);
+    const r = await fetch(`https://api.zippopotam.us/us/${zip}`);
     if (!r.ok) return null;
-    const j = (await r.json()) as { result?: { latitude: number; longitude: number; admin_district?: string; parish?: string; region?: string; postcode: string } };
-    const x = j.result;
+    const j = (await r.json()) as { places?: { latitude: string; longitude: string; 'place name': string; state: string }[] };
+    const x = j.places?.[0];
     if (!x) return null;
-    return { lat: x.latitude, lng: x.longitude, town: x.admin_district ?? x.parish ?? null, region: x.region ?? null, postcode: x.postcode };
+    return { lat: Number(x.latitude), lng: Number(x.longitude), town: x['place name'] ?? null, region: x.state ?? null, postcode: zip };
   } catch {
     return null;
   }

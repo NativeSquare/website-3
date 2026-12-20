@@ -35,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .lte('at', new Date(now + minutes * 60000).toISOString());
     for (const bk of bookings ?? []) {
       const { data: lead } = await sb.from('leads').select('name').eq('id', bk.lead_id).maybeSingle();
-      const time = new Date(bk.at as string).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+      const time = new Date(bk.at as string).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Chicago' });
       const acct = byAcc.get(bk.account_id as string);
       if (acct?.notify_booking_reminder === false) continue;
       if (new Date(bk.at as string).getTime() > now + Number(acct?.reminder_minutes ?? 60) * 60000) continue; // this client's own lead time

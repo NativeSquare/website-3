@@ -74,7 +74,7 @@ export function OwnerSelect({ value, team, onChange }: { value: string | null; t
   );
 }
 
-/** Counts a formatted number up to its value ("£1,240", "87%", "12"). Anything that isn't a number renders as is. */
+/** Counts a formatted number up to its value ("$1,240", "87%", "12"). Anything that isn't a number renders as is. */
 export function AnimatedValue({ value }: { value: ReactNode }) {
   const str = typeof value === 'string' || typeof value === 'number' ? String(value) : null;
   const m = str ? /^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/.exec(str) : null;
@@ -102,7 +102,7 @@ export function AnimatedValue({ value }: { value: ReactNode }) {
   return (
     <>
       {m[1]}
-      {n.toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
+      {n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
       {m[3]}
     </>
   );
@@ -197,7 +197,7 @@ const PATHS: Record<string, string> = {
   clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2',
   spark: 'M12 2l1.8 5.5L19 9l-5.2 1.5L12 16l-1.8-5.5L5 9l5.2-1.5Z',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
-  pound: 'M18 7a4 4 0 0 0-8 0v10H6M6 12h8M6 21h12',
+  pound: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
   arrow: 'M5 12h14M12 5l7 7-7 7',
   dumbbell: 'M6.5 6.5h11M6.5 17.5h11M4 4h2v16H4zM18 4h2v16h-2zM3 9h1M20 9h1M3 15h1M20 15h1M8 10h8v4H8z',
   flame: 'M8.5 14.5A2.5 2.5 0 0 0 11 17c1.4 0 2.5-1 2.5-2.5 0-1.4-1-2-1.5-3.5-1 1-1.5 2-1.5 3.5ZM12 2c0 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 1.5.5 2.5 1.5 3.5C11 9 10 6 12 2Z',
@@ -318,7 +318,7 @@ export function Funnel({ steps, colour = BRAND.colours.brand }: { steps: Array<{
               <div className="h-full rounded-md" style={{ width: `${Math.max(2, (s.value / max) * 100)}%`, background: colour, opacity: alphas[i] ?? 0.3 }} />
             </div>
             <span className="w-24 text-right text-xs tabular-nums text-stone-700">
-              <span className="font-semibold text-stone-900">{s.value.toLocaleString('en-GB')}</span>
+              <span className="font-semibold text-stone-900">{s.value.toLocaleString('en-US')}</span>
               {conv !== null && <span className="ml-1 text-stone-400">{conv}%</span>}
             </span>
           </div>

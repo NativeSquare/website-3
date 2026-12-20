@@ -229,7 +229,7 @@ export function MemberDrawer({ member, onClose, onOpenLead }: { member: Member; 
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
           <div className="grid grid-cols-3 gap-2">
             <a href={wa ?? undefined} target="_blank" rel="noreferrer" className={`${btn.wa} flex-col gap-0.5 py-2 text-xs ${wa ? '' : 'pointer-events-none opacity-40'}`}>
-              <WaIcon className="h-5 w-5" /> WhatsApp
+              <WaIcon className="h-5 w-5" /> Text
             </a>
             <a href={tel ?? undefined} className={`${btn.secondary} flex-col gap-0.5 py-2 text-xs ${tel ? '' : 'pointer-events-none opacity-40'}`}>
               <Icon name="phone" className="h-5 w-5" /> Call

@@ -157,7 +157,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (b.action === 'prospect_save') {
       const fields: Json = {};
       for (const k of ['name', 'contact_name', 'email', 'phone', 'trade', 'area', 'website', 'source', 'next_action', 'notes']) if (b[k] !== undefined) fields[k] = str(b[k]) || null;
-      if (b.value_gbp !== undefined) fields.value_gbp = Number(String(b.value_gbp).replace(/[£,\s]/g, '')) || 0;
+      if (b.value_gbp !== undefined) fields.value_gbp = Number(String(b.value_gbp).replace(/[$,\s]/g, '')) || 0;
       for (const k of ['call_at', 'next_at']) if (b[k] !== undefined) { const d = str(b[k]) ? new Date(str(b[k])) : null; fields[k] = d && !isNaN(d.getTime()) ? d.toISOString() : null; }
       if (b.owner_id !== undefined) fields.owner_id = str(b.owner_id) || null;
       // Find the row: by id, else exact name, else one clear partial match. Never guess between several.
@@ -429,7 +429,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true, landing, message: landing.status === 'live' ? 'Landing page live' : 'Landing page saved (draft)' });
     }
     if (b.action === 'test_lead') {
-      const r = await fetch(`${origin(req)}/api/lead`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${acc.webhook_secret}` }, body: JSON.stringify({ name: 'TEST Launch check', phone: '07700 900123', source: 'website', page: `${origin(req)}/go/${acc.slug}`, interest: 'Launch test', answers: [{ q: 'Test', a: 'Delete me' }] }) });
+      const r = await fetch(`${origin(req)}/api/lead`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${acc.webhook_secret}` }, body: JSON.stringify({ name: 'TEST Launch check', phone: '(555) 010-0123', source: 'website', page: `${origin(req)}/go/${acc.slug}`, interest: 'Launch test', answers: [{ q: 'Test', a: 'Delete me' }] }) });
       const j = (await r.json().catch(() => ({}))) as Json;
       if (r.ok) await saveLaunch({ crm: { ...(launch.crm ?? {}), tested_at: new Date().toISOString() } });
       return res.status(r.ok ? 200 : 500).json({ ok: r.ok, id: j.id, message: r.ok ? 'TEST lead landed in Leads. Delete it when you have seen it.' : `Lead route said ${r.status}: ${j.error ?? ''}` });
@@ -572,7 +572,7 @@ async function publicLead(sb: SB, req: VercelRequest, res: VercelResponse, b: Js
   const slug = str(b.slug);
   const name = str(b.name);
   const phone = str(b.phone);
-  if (!slug || name.length < 2 || phone.replace(/\D/g, '').length < 9) return res.status(400).json({ ok: false, error: 'Name and a UK mobile number, please' });
+  if (!slug || name.length < 2 || phone.replace(/\D/g, '').length < 10) return res.status(400).json({ ok: false, error: 'Name and a mobile number, please' });
   const { data: acc } = await sb.from('accounts').select('id,slug,webhook_secret,status').eq('slug', slug).maybeSingle();
   if (!acc || acc.status === 'churned') return res.status(404).json({ ok: false, error: 'Not found' });
   const utm = b.utm && typeof b.utm === 'object' ? (b.utm as Json) : {};
@@ -586,7 +586,7 @@ async function publicLead(sb: SB, req: VercelRequest, res: VercelResponse, b: Js
   };
   const r = await fetch(`${origin(req)}/api/lead`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${acc.webhook_secret}` }, body: JSON.stringify(payload) });
   const j = (await r.json().catch(() => ({}))) as Json;
-  return res.status(r.ok ? 200 : 500).json({ ok: r.ok, id: j.id ?? null, error: r.ok ? undefined : 'Could not save, please WhatsApp us instead' });
+  return res.status(r.ok ? 200 : 500).json({ ok: r.ok, id: j.id ?? null, error: r.ok ? undefined : 'Could not save, please text us instead' });
 }
 
 /** A small JPEG of a Drive file (image or video) as a data URL, from Drive's own thumbnail renderer. */
@@ -602,7 +602,7 @@ async function driveThumb(fileId: string): Promise<string | null> {
 }
 
 // ---------- Claude writes the page and the ads ----------
-const RULES = `You write direct-response copy for UK local service businesses advertising on Meta. British English. Never an em dash or en dash: use a comma or a full stop. Never the words cheap, cheapest, discover, unlock, transform, seamless, passionate, premium quality, elevate, journey. Never invent numbers, reviews, awards, years, guarantees or prices: use only the facts given; if a fact is missing, write without it. Respect the "never say" rules word for word. Specific beats clever: the town, the £ figure given, the time frame, the guarantee. One CTA, soft, matched to a page that checks availability and then opens WhatsApp. Hook categories: warning, curiosity, story, specific number, question, bold or contrarian, direct offer; vary them across the three bodies. Headlines pass the 4 Us: useful, urgent, unique, ultra specific, 3 to 7 words. Primary text: 1 to 2 lines per paragraph, an emoji at the start or end of each paragraph, a ✅ list of 2 to 4 things they get, a reason why, then the CTA line ending with 👇. Landing page copy is calm and plain, no emoji except in quiz options. Quiz: 3 or 4 qualifying questions a real customer can answer in a tap, first the service they need (options from what the business sells), then a property, size or situation question, then timing; 3 to 6 options each, 1 to 4 words, each with one fitting emoji; no disqualifying options. WhatsApp prefill: first person, one sentence, uses {first} and {answers} tokens.`;
+const RULES = `You write direct-response copy for US local service businesses, mostly HVAC companies, advertising on Meta. American English. Confident, expert tone, led by data and customer proof. Never an em dash or en dash: use a comma or a full stop. Never the words cheap, cheapest, discover, unlock, transform, seamless, passionate, premium quality, elevate, journey. Never invent numbers, reviews, awards, years, guarantees or prices: use only the facts given; if a fact is missing, write without it. Respect the "never say" rules word for word. Specific beats clever: the town, the dollar figure given, the time frame, the guarantee. One CTA, soft, matched to a page that checks availability and then opens a text message. Hook categories: warning, curiosity, story, specific number, question, bold or contrarian, direct offer; vary them across the three bodies. Headlines pass the 4 Us: useful, urgent, unique, ultra specific, 3 to 7 words. Primary text: 1 to 2 lines per paragraph, an emoji at the start or end of each paragraph, a ✅ list of 2 to 4 things they get, a reason why, then the CTA line ending with 👇. Landing page copy is calm and plain, no emoji except in quiz options. Quiz: 3 or 4 qualifying questions a real customer can answer in a tap, first the service they need (options from what the business sells), then a property, size or situation question, then timing; 3 to 6 options each, 1 to 4 words, each with one fitting emoji; no disqualifying options. Text message prefill (field whatsapp_prefill): first person, one sentence, uses {first} and {answers} tokens.`;
 
 /** The Claude key behind generate(): ANTHROPIC_API_KEY on Vercel wins; otherwise the one pasted in Settings → Claude (platform_settings.anthropic). */
 async function anthropicKey(sb: SB) {
@@ -751,9 +751,9 @@ async function publish(sb: SB, req: VercelRequest, res: VercelResponse, acc: Jso
     const ageMin = Math.min(64, Math.max(18, Math.round(Number(b.age_min) || 25)));
     const ageMax = Math.min(65, Math.max(ageMin + 1, Math.round(Number(b.age_max) || 65)));
     const lat = Number(p.lat), lng = Number(p.lng);
-    const geo = isFinite(lat) && isFinite(lng) && lat ? { custom_locations: [{ latitude: lat, longitude: lng, radius, distance_unit: 'mile' }], location_types: ['home', 'recent'] } : { countries: ['GB'], location_types: ['home', 'recent'] };
+    const geo = isFinite(lat) && isFinite(lng) && lat ? { custom_locations: [{ latitude: lat, longitude: lng, radius, distance_unit: 'mile' }], location_types: ['home', 'recent'] } : { countries: ['US'], location_types: ['home', 'recent'] };
     const targeting = { geo_locations: geo, age_min: ageMin, age_max: ageMax, targeting_automation: { advantage_audience: 0 } };
-    const where = isFinite(lat) && lat ? `${(p.town ?? acc.area ?? 'AREA').toString().toUpperCase()} ${radius}MI` : 'UK';
+    const where = isFinite(lat) && lat ? `${(p.town ?? acc.area ?? 'AREA').toString().toUpperCase()} ${radius}MI` : 'US';
     const name = `${NAME} | ${where} | ${ageMin}-${ageMax} | ${date}`;
     const data: Json = { name, campaign_id: camp.campaign_id, status: 'PAUSED', billing_event: 'IMPRESSIONS', targeting };
     if (meta.pixel_id) { data.optimization_goal = 'OFFSITE_CONVERSIONS'; data.promoted_object = { pixel_id: meta.pixel_id, custom_event_type: 'LEAD' }; }
@@ -911,7 +911,7 @@ async function runChecks(sb: SB, req: VercelRequest, res: VercelResponse, acc: J
     const cfg = await landingConfig(sb, acc.slug, origin(req), camp && !camp.is_primary ? String(camp.slug) : null) as Json;
     const l = (cfg.landing ?? {}) as Json;
     const live = cfg.ok && l.status === 'live';
-    const problems = [!l.headline ? 'no headline' : null, !(l.questions ?? []).length ? 'no quiz questions' : null, (cfg.addons ?? []).includes('whatsapp') && !cfg.whatsapp ? 'WhatsApp add-on without a number' : null, (cfg.addons ?? []).includes('scheduling') && !cfg.scheduling_url ? 'Scheduling add-on without a booking link' : null, !cfg.pixel_id ? 'no pixel' : null].filter(Boolean);
+    const problems = [!l.headline ? 'no headline' : null, !(l.questions ?? []).length ? 'no quiz questions' : null, (cfg.addons ?? []).includes('whatsapp') && !cfg.whatsapp ? 'Text add-on without a number' : null, (cfg.addons ?? []).includes('scheduling') && !cfg.scheduling_url ? 'Scheduling add-on without a booking link' : null, !cfg.pixel_id ? 'no pixel' : null].filter(Boolean);
     items.push({ key: 'page_loads', label: 'Landing page loads', ok: !!cfg.ok && live && !problems.length, link: expectedLink,
       detail: !cfg.ok ? `Did not load: ${cfg.error ?? 'unknown'}` : `${live ? 'Live' : 'Draft'} · "${String(l.headline ?? '').slice(0, 50)}" · ${(l.questions ?? []).length} questions${cfg.addons?.length ? ` · ${(cfg.addons as string[]).join(' + ')}` : ''}${problems.length ? ` · ${problems.join(', ')}` : ''}` });
   } catch (e) { items.push({ key: 'page_loads', label: 'Landing page loads', ok: false, detail: `Did not load: ${(e as Error).message.slice(0, 100)}`, link: expectedLink }); }
@@ -934,7 +934,7 @@ async function runChecks(sb: SB, req: VercelRequest, res: VercelResponse, acc: J
     const budget = Number(cj.daily_budget ?? sj.daily_budget ?? 0);
     items.push(cj.error ? { key: 'campaign_meta', label: 'Campaign status matches Meta', ok: false, detail: `Meta: ${cj.error.message}`, link: C.link ?? null }
       : { key: 'campaign_meta', label: 'Campaign status matches Meta', ok: theirs === ours || (ours === 'ACTIVE' && theirs === 'ACTIVE'), link: C.link ?? null,
-          detail: `App says ${ours} · Meta says ${theirs}${budget ? ` · £${(budget / 100).toFixed(0)} a day` : ''}${sj.effective_status && sj.effective_status !== theirs ? ` · ad set ${sj.effective_status}` : ''}` });
+          detail: `App says ${ours} · Meta says ${theirs}${budget ? ` · $${(budget / 100).toFixed(0)} a day` : ''}${sj.effective_status && sj.effective_status !== theirs ? ` · ad set ${sj.effective_status}` : ''}` });
     const bad: string[] = []; const review: Record<string, number> = {}; const disapproved: string[] = []; let checked = 0;
     for (const aj of ads) {
       if (aj.error) { bad.push(`${aj.error.message.slice(0, 60)}`); continue; }

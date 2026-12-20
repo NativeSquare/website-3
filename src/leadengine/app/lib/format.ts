@@ -1,8 +1,8 @@
 import { BRAND } from './brand';
 
-export const gbp = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: BRAND.currency, maximumFractionDigits: 0 });
-export const gbp2 = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: BRAND.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const num = (n: number) => n.toLocaleString('en-GB');
+export const gbp = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: BRAND.currency, maximumFractionDigits: 0 });
+export const gbp2 = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: BRAND.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const num = (n: number) => n.toLocaleString('en-US');
 export const pct = (n: number | null) => (n === null || !isFinite(n) ? '—' : `${Math.round(n * 100)}%`);
 export const ratio = (num_: number, den: number): number | null => (den > 0 ? num_ / den : null);
 
@@ -17,7 +17,7 @@ export function relTime(iso: string | null): string {
   if (h < 24) return `${h}h ago`;
   const d = Math.round(h / 24);
   if (d < 7) return `${d}d ago`;
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 }
 
 /** "Today", "5 days", "3 wks", "4 mo": how long since a date. The Live-for column on the Clients board. */
@@ -34,32 +34,32 @@ export function durationSince(iso: string | null, now = Date.now()): string {
 
 export function fmtDateTime(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString('en-US', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 export function fmtDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
-export const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—');
-export const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—');
+export const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : '—');
+export const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '—');
 
 export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const isoDayKey = (iso: string) => dayKey(new Date(iso));
 
-/** Digits for wa.me — UK 07… becomes 447…; anything already international is kept. */
+/** Digits for a text link: a 10-digit US number gets the leading 1; anything already international is kept. */
 export function waDigits(phone: string | null | undefined): string | null {
   if (!phone) return null;
   let d = phone.replace(/[^\d+]/g, '');
   if (d.startsWith('+')) d = d.slice(1);
   if (d.startsWith('00')) d = d.slice(2);
-  if (d.startsWith('0') && d.length === 11) d = BRAND.countryCode + d.slice(1);
+  if (d.length === 10) d = BRAND.countryCode + d;
   if (d.length < 8) return null;
   return d;
 }
 export const waLink = (phone: string | null | undefined, text?: string) => {
   const d = waDigits(phone);
   if (!d) return null;
-  return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+  return `sms:+${d}${text ? `?body=${encodeURIComponent(text)}` : ''}`;
 };
 export const telLink = (phone: string | null | undefined) => (phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : null);
 export const mailLink = (email: string | null | undefined, subject?: string, body?: string) => {

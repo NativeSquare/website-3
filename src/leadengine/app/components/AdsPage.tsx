@@ -91,7 +91,7 @@ export default function AdsPage({ onOpen }: { onOpen: (id: string) => void }) {
               <span className="text-right">Booked</span>
               <span className="text-right">Showed</span>
               <span className="text-right">{VOCAB.many}</span>
-              <span className="text-right">£ / {VOCAB.one}</span>
+              <span className="text-right">$ / {VOCAB.one}</span>
               <span className="text-right">Revenue</span>
             </div>
             <ul className="divide-y divide-stone-100">
@@ -126,7 +126,7 @@ function AdRow({ row, open, onToggle, onOpen, period }: { row: Row; open: boolea
     const days = insights
       .filter((i) => i.ad_id === ad.id && dayInRange(r)(i.date))
       .sort((a, b) => a.date.localeCompare(b.date))
-      .map((i) => ({ label: new Date(i.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), value: i.spend, sub: `${i.leads} leads` }));
+      .map((i) => ({ label: new Date(i.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }), value: i.spend, sub: `${i.leads} leads` }));
     const adLeads = leads.filter((l) => l.ad_id === ad.id && inRange(r)(l.created_at)).sort((a, b) => b.created_at.localeCompare(a.created_at));
     const adMembers = members.filter((m) => m.ad_id === ad.id && inRange(r)(m.started_at));
     return { days, adLeads, adMembers };

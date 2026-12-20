@@ -22,12 +22,12 @@ export default function PortalTour({ accountId, first }: { accountId: string; fi
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const steps: TourStep[] = [
-    { title: `Welcome in, ${first}.`, body: `Your ${BRAND.name} portal: every enquiry lands here and every ${v.one} you win shows up here. Thirty seconds, four stops.` },
+    { title: `Welcome in, ${first}.`, body: `Your ${BRAND.name} portal: every lead lands here and every ${v.one} you win shows up here. Thirty seconds, four stops.` },
     { target: 'numbers', title: 'Your numbers, live', body: `Enquiries, booked in, won, and what each ${v.one} cost. Updated as it happens, no monthly report needed.` },
-    { target: 'tab-leads', title: 'Every enquiry, every stage', body: 'Tap a lead to see who they are, message them on WhatsApp, book them in or mark them as won.' },
+    { target: 'tab-leads', title: 'Every lead, every stage', body: 'Tap a lead to see who they are, text them, book them in or mark them as won.' },
     { target: 'tab-ads', title: "What's running", body: `Which ads are live, what they cost, and which ones bring the ${v.many.toLowerCase()}. We tune this every week.` },
-    { target: 'avatar', title: 'Put it on your phone', body: `Install ${BRAND.name} from here and turn on notifications, so a new enquiry buzzes your pocket within seconds.` },
-    { title: "That's the tour.", body: "We'll be on WhatsApp as things go live. Your diary, sorted." },
+    { target: 'avatar', title: 'Put it on your phone', body: `Install ${BRAND.name} from here and turn on notifications, so a new lead buzzes your pocket within seconds.` },
+    { title: "That's the tour.", body: "We'll text you as things go live." },
   ];
   const step = steps[i];
   const last = i === steps.length - 1;

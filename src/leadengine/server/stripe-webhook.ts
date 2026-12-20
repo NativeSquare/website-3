@@ -1,5 +1,5 @@
 // Stripe → us. Signature-checked, de-duplicated by event id (stripe_events), then: a completed checkout marks the Test Drive paid (the
-// first checkout for an account is its £1, with or without our metadata, so Stripe payment links Sam sends by hand count too),
+// first checkout for an account is its $1, with or without our metadata, so Stripe payment links Sam sends by hand count too),
 // subscription events mirror onto accounts.billing (+ mrr_gbp, status), paid invoices and standalone charges become ledger rows in
 // `payments`, failed invoices become failed rows + health = risk, refunds become refund rows. Raw body is needed for the signature.
 import type { VercelRequest, VercelResponse } from './vercel.js';
@@ -26,7 +26,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!acc) return res.status(200).json({ ok: true, ignored: 'no account for this object' });
     await sb.from('stripe_events').update({ account_id: acc.id }).eq('id', event.id);
     const note = (text: string) => sb.from('account_notes').insert({ account_id: acc.id, author_id: null, kind: 'system', body: text });
-    const gbp = (pence: number) => `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: pence % 100 ? 2 : 0 })}`;
+    const gbp = (pence: number) => `$${(pence / 100).toLocaleString('en-US', { minimumFractionDigits: pence % 100 ? 2 : 0 })}`;
     switch (event.type) {
       case 'checkout.session.completed': {
         const firstCheckout = !(acc.billing ?? {}).trial_paid_at;
@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         await applySubscription(sb, acc, obj);
         break;
       case 'customer.subscription.trial_will_end':
-        await note(`${TRIAL.shortLabel} ends in 3 days: the plan bills itself on ${obj.trial_end ? new Date(obj.trial_end * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'day 8'} unless cancelled`);
+        await note(`${TRIAL.shortLabel} ends in 3 days: the plan bills itself on ${obj.trial_end ? new Date(obj.trial_end * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : 'day 8'} unless cancelled`);
         await sb.from('accounts').update({ next_review_at: new Date().toISOString().slice(0, 10) }).eq('id', acc.id);
         break;
       case 'invoice.paid': {

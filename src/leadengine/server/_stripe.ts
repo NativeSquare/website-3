@@ -1,10 +1,10 @@
 // Stripe over plain fetch (no SDK): form-encoded requests, a signature check for webhooks, and the LeadEngine billing moves
-// (customer, £1 Test Drive checkout, subscription) that both the public onboarding and the staff API use.
+// (customer, $1 Test Drive checkout, subscription) that both the public onboarding and the staff API use.
 // Env: STRIPE_SECRET_KEY (sk_test_… first, sk_live_… when Sam says), STRIPE_WEBHOOK_SECRET (from `setup`). Price ids live in
 // platform_settings.stripe { trial_price_id, plans: { 'engine-497': 'price_…', … } } written by `setup`.
-// MODEL (Sam, 16 Nov 2026: "an automatic subscription"): Checkout in SUBSCRIPTION mode with a 7-day trial and a one-off £1 line, so
-// they pay £1 today, the card is saved, and the plan bills itself from day 8 unless cancelled. Without a fixed plan (the 30% tier) it
-// falls back to a £1 PAYMENT-mode checkout with the card saved and staff start the subscription by hand.
+// MODEL (Sam, 16 Nov 2026: "an automatic subscription"): Checkout in SUBSCRIPTION mode with a 7-day trial and a one-off $1 line, so
+// they pay $1 today, the card is saved, and the plan bills itself from day 8 unless cancelled. Without a fixed plan (the 30% tier) it
+// falls back to a $1 PAYMENT-mode checkout with the card saved and staff start the subscription by hand.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { VercelRequest } from './vercel.js';
 import type { admin } from './_shared.js';
@@ -56,7 +56,7 @@ export function verifySignature(payload: string, header: string | undefined, sec
 }
 
 const note = (sb: SB, accountId: string, text: string) => sb.from('account_notes').insert({ account_id: accountId, author_id: null, kind: 'system', body: text });
-const money = (pence: number) => `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: pence % 100 ? 2 : 0 })}`;
+const money = (pence: number) => `$${(pence / 100).toLocaleString('en-US', { minimumFractionDigits: pence % 100 ? 2 : 0 })}`;
 
 export async function stripeSettings(sb: SB): Promise<{ trial_price_id?: string; plans?: Record<string, string>; product_id?: string; webhook_id?: string }> {
   const { data } = await sb.from('platform_settings').select('value').eq('key', 'stripe').maybeSingle();
@@ -78,8 +78,8 @@ export async function ensureCustomer(sb: SB, acc: Acc): Promise<string> {
 }
 
 export const TRIAL_DAYS = TRIAL.days;
-/** Checkout for the £1 Test Drive. With a plan: £1 today + the plan on a 7-day trial (bills itself from day 8). Without one (the 30%
- *  tier, or no price set up yet): £1 today with the card saved, and staff start the plan later. */
+/** Checkout for the $1 Test Drive. With a plan: $1 today + the plan on a 7-day trial (bills itself from day 8). Without one (the 30%
+ *  tier, or no price set up yet): $1 today with the card saved, and staff start the plan later. */
 export async function trialCheckoutUrl(sb: SB, acc: Acc, origin: string, planId?: string | null): Promise<string> {
   const customer = await ensureCustomer(sb, acc);
   const settings = await stripeSettings(sb);
@@ -138,7 +138,7 @@ export async function applyTrialPayment(sb: SB, acc: Acc, session: Json): Promis
   if (pm?.id && session.customer) await stripe(`/v1/customers/${session.customer}`, { invoice_settings: { default_payment_method: pm.id } }).catch(() => undefined);
   await sb.from('accounts').update({ billing, stripe_customer_id: session.customer ?? acc.stripe_customer_id ?? null, plan: acc.plan ?? TRIAL.id }).eq('id', acc.id);
   await sb.from('onboarding_steps').upsert({ account_id: acc.id, key: 'payment', title: `${TRIAL.label} paid`, side: 'client', sort: 15, status: 'done', completed_at: now }, { onConflict: 'account_id,key' });
-  // Ledger: a payment-mode checkout has no invoice, so the £1 is written here. In subscription mode it sits on the first invoice and invoice.paid records it.
+  // Ledger: a payment-mode checkout has no invoice, so the $1 is written here. In subscription mode it sits on the first invoice and invoice.paid records it.
   if (!subId && Number(session.amount_total) > 0) await recordPayment(sb, { account_id: acc.id, kind: 'trial', status: 'paid', amount_pence: Number(session.amount_total), currency: session.currency ?? CURRENCY, description: TRIAL.label, method: 'stripe', paid_at: now, stripe_ref: pi?.id ?? session.payment_intent ?? session.id, stripe_customer_id: session.customer ?? null, raw: { checkout_session: session.id } });
   await note(sb, acc.id, `${TRIAL.label} paid via Stripe${pm?.card ? ` · ${pm.card.brand} ****${pm.card.last4} saved` : ''}${sub ? ` · plan starts on day ${TRIAL_DAYS + 1} automatically` : ''} (${stripeMode()} mode)`);
   await audit(sb, { account_id: acc.id, action: 'stripe.trial_paid', data: { session: session.id, amount: session.amount_total, subscription: subId ?? null } });
@@ -147,7 +147,7 @@ export async function applyTrialPayment(sb: SB, acc: Acc, session: Json): Promis
   return fresh;
 }
 
-/** Sam converts a client: the monthly plan, charged to the card saved at the £1 checkout. */
+/** Sam converts a client: the monthly plan, charged to the card saved at the $1 checkout. */
 export async function startSubscription(sb: SB, acc: Acc, planId: string): Promise<Acc> {
   const settings = await stripeSettings(sb);
   const price = settings.plans?.[planId];
@@ -190,7 +190,7 @@ export async function applySubscription(sb: SB, acc: Acc, sub: Json, planIdHint?
   if (changed && ended && acc.status === 'trial') patch.status = 'trial_ended';
   await sb.from('accounts').update(patch).eq('id', acc.id);
   if (changed) {
-    const line = `Stripe subscription ${sub.status}${pence ? ` · ${money(pence)}/${billing.interval}` : ''}${sub.status === 'trialing' && billing.current_period_end ? ` · bills from ${new Date(billing.current_period_end).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}${sub.cancel_at_period_end ? ' · cancels at period end' : ''}`;
+    const line = `Stripe subscription ${sub.status}${pence ? ` · ${money(pence)}/${billing.interval}` : ''}${sub.status === 'trialing' && billing.current_period_end ? ` · bills from ${new Date(billing.current_period_end).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}` : ''}${sub.cancel_at_period_end ? ' · cancels at period end' : ''}`;
     await sb.from('account_notes').insert({ account_id: acc.id, author_id: null, kind: patch.status ? 'status' : 'system', body: patch.status ? `${line} → ${patch.status}` : line });
     await audit(sb, { account_id: acc.id, action: `stripe.subscription_${sub.status}`, data: { subscription: sub.id, amount: pence, plan: planId, status: patch.status ?? null } });
   }
@@ -248,12 +248,12 @@ export async function recordPayment(sb: SB, row: PaymentRow): Promise<boolean> {
       return false;
     }
   }
-  const { error } = await sb.from('payments').insert({ currency: 'gbp', method: 'stripe', ...row });
+  const { error } = await sb.from('payments').insert({ currency: 'usd', method: 'stripe', ...row });
   if (error) throw new Error(error.message);
   return true;
 }
 const ts = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).toISOString() : null);
-/** A Stripe invoice → ledger row. The first invoice of a Test Drive subscription is the £1 (the plan is on trial), so it is kind `trial`. */
+/** A Stripe invoice → ledger row. The first invoice of a Test Drive subscription is the $1 (the plan is on trial), so it is kind `trial`. */
 export async function recordInvoice(sb: SB, acc: Acc, inv: Json, status: 'paid' | 'failed' = 'paid'): Promise<boolean> {
   const amount = Number(status === 'paid' ? inv.amount_paid : inv.amount_due) || 0;
   if (status === 'paid' && amount <= 0) return false;

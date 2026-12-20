@@ -51,7 +51,7 @@ export default function FilmingGuide() {
 
         {/* 1 · Hero */}
         <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-          <VideoSlot url={WALKTHROUGH_URL || undefined} title="Watch this first" caption="A quick walkthrough from Sam" />
+          <VideoSlot url={WALKTHROUGH_URL || undefined} title="Watch this first" caption="A quick walkthrough from Alex" />
           <h1 className="text-[2.4rem] font-extrabold leading-[1.02] text-ink" style={display}>
             How to film <span className="text-accent">your ads</span>
           </h1>
@@ -102,7 +102,7 @@ export default function FilmingGuide() {
           <ul className="mt-4 space-y-3 text-[19px] font-semibold leading-snug">
             <Rule ok>One line per clip</Rule>
             <Rule>
-              No intros on bodies <span className="font-normal text-white/60">(“Hey, it’s Sam here…”)</span>
+              No intros on bodies <span className="font-normal text-white/60">(“Hey, it’s Mike here…”)</span>
             </Rule>
             <Rule>
               No linking words <span className="font-normal text-white/60">(“so”, “and also”, “like I said”)</span>
@@ -123,7 +123,7 @@ export default function FilmingGuide() {
               <div>
                 <p className="text-[12px] font-extrabold uppercase tracking-wider text-red-400">Wrong</p>
                 <p className="mt-1 text-[15px] leading-snug text-white/90">
-                  “<b className="text-accent">Hey, it’s Sam here.</b> <b className="text-accent">So, like I said,</b> we <b className="text-accent">also</b> built the gym as an alternative…”
+                  “<b className="text-accent">Hey, it’s Mike here.</b> <b className="text-accent">So, like I said,</b> we <b className="text-accent">also</b> install heat pumps as an alternative…”
                 </p>
               </div>
             </div>
@@ -259,7 +259,7 @@ function PlayBadge({ small }: { small?: boolean }) {
   return (
     <span className="absolute inset-0 flex items-center justify-center">
       <span className={`flex items-center justify-center rounded-full bg-white/95 shadow-lg ${small ? 'h-7 w-7' : 'h-12 w-12'}`}>
-        <svg viewBox="0 0 24 24" className={small ? 'ml-0.5 h-3.5 w-3.5' : 'ml-0.5 h-5 w-5'} fill="#FF3102" aria-hidden>
+        <svg viewBox="0 0 24 24" className={small ? 'ml-0.5 h-3.5 w-3.5' : 'ml-0.5 h-5 w-5'} fill="#0083F5" aria-hidden>
           <path d="M7 4v16l14-8z" />
         </svg>
       </span>

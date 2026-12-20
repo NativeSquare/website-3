@@ -400,8 +400,8 @@ export function NewClient({ onClose, onCreated }: { onClose: () => void; onCreat
       </div>
       <input className={input} placeholder="Business name" value={f.name} onChange={set('name')} autoFocus />
       <div className="grid grid-cols-2 gap-2">
-        <input className={input} placeholder="What they do (e.g. Roofing)" value={f.trade} onChange={set('trade')} />
-        <input className={input} placeholder="Area (e.g. Leeds)" value={f.area} onChange={set('area')} />
+        <input className={input} placeholder="What they do (e.g. HVAC)" value={f.trade} onChange={set('trade')} />
+        <input className={input} placeholder="Area (e.g. Dallas)" value={f.area} onChange={set('area')} />
       </div>
       <select className={`${select} w-full`} value={f.category} onChange={set('category')}>
         {CATEGORIES.map((c) => (
@@ -422,7 +422,7 @@ export function NewClient({ onClose, onCreated }: { onClose: () => void; onCreat
             </option>
           ))}
         </select>
-        <label className="flex h-9 w-12 cursor-pointer items-center justify-center rounded-lg border border-stone-300" title="Brand colour">
+        <label className="flex h-9 w-12 cursor-pointer items-center justify-center rounded-lg border border-stone-300" title="Brand color">
           <input type="color" value={f.colour} onChange={set('colour')} className="h-6 w-6 cursor-pointer border-0 bg-transparent p-0" />
         </label>
       </div>

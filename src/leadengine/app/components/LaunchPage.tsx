@@ -348,7 +348,7 @@ export function ClientReviewLink({ a, waiting }: { a: Account; waiting: number }
   return (
     <span className="inline-flex items-center gap-0.5">
       <button onClick={() => void copy()} className={`${btn.ghost} ${waiting ? 'text-violet-700' : ''}`} title={link}><Icon name="link" className="h-3.5 w-3.5" /> Client link{waiting ? ` · ${waiting} waiting` : ''}</button>
-      {wa && <a href={wa} target="_blank" rel="noreferrer" className={btn.ghost} title="Send the link on WhatsApp">WhatsApp ↗</a>}
+      {wa && <a href={wa} target="_blank" rel="noreferrer" className={btn.ghost} title="Send the link by text">Text ↗</a>}
       <a href={link} target="_blank" rel="noreferrer" className={btn.ghost} title="Open the page the client sees"><Icon name="external" className="h-3.5 w-3.5" /></a>
     </span>
   );
@@ -387,8 +387,8 @@ export function OfferCard({ a, campaign }: { a: Account; campaign?: Campaign }) 
         <Hint>What the ads and the page sell. Change it here and press Write with Claude: page copy, quiz and ad copy follow. From onboarding they asked for: <b>{p.offer || '—'}</b>{p.price_anchor ? ` · ${p.price_anchor}` : ''}.</Hint>
         <div className="grid gap-2 sm:grid-cols-2">
           <input className={input} value={f.name} onChange={set('name')} placeholder="Offer name · e.g. Spring gutter clean" />
-          <input className={input} value={f.headline} onChange={set('headline')} placeholder="One-line offer · e.g. Free consultation, or Two rooms painted for £450" />
-          <input className={input} value={f.price} onChange={set('price')} placeholder="Price or anchor · £59 a side, £118 both" />
+          <input className={input} value={f.headline} onChange={set('headline')} placeholder="One-line offer · e.g. Free estimate, or New AC installed from $89 a month" />
+          <input className={input} value={f.price} onChange={set('price')} placeholder="Price or anchor · From $89 a month with financing" />
           <input className={input} value={f.guarantee} onChange={set('guarantee')} placeholder="Guarantee / risk reversal · if it overflows within 3 months we come back free" />
           <input className={input} value={f.audience} onChange={set('audience')} placeholder="Who it is for · homeowners 35 to 65 within 20 miles" />
           <input className={input} value={f.proof} onChange={set('proof')} placeholder="Proof we may use · 4.9★ from 86 Google reviews" />
@@ -468,7 +468,7 @@ export function LandingCard({ a, campaign }: { a: Account; campaign?: Campaign }
               {(['whatsapp', 'scheduling'] as CampaignAddon[]).map((addon) => (
                 <button key={addon} type="button" onClick={() => toggleAddon(addon)}
                   className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${addons.includes(addon) ? 'bg-stone-900 text-white ring-stone-900' : 'ring-stone-200 text-stone-600 hover:ring-stone-400'}`}>
-                  {addon === 'whatsapp' ? 'WhatsApp' : 'Scheduling'}
+                  {addon === 'whatsapp' ? 'Text' : 'Scheduling'}
                 </button>
               ))}
               <span className="ml-1 text-[11px] text-stone-400">{addonLabel(addons)}</span>
@@ -484,7 +484,7 @@ export function LandingCard({ a, campaign }: { a: Account; campaign?: Campaign }
           </div>
         )}
         <>
-        <Hint>The quiz funnel: headline and photo, three or four taps, name and mobile, then {hasWhatsApp ? 'WhatsApp opens with their answers' : 'a thank-you page'}. Their colours and logo from onboarding. Every ad links here with its id, so each lead lands in Leads with its ad.</Hint>
+        <Hint>The quiz funnel: headline and photo, three or four taps, name and mobile, then {hasWhatsApp ? 'their text app opens with their answers' : 'a thank-you page'}. Their colours and logo from onboarding. Every ad links here with its id, so each lead lands in Leads with its ad.</Hint>
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
           <input className={input} value={f.eyebrow} onChange={set('eyebrow')} placeholder="Eyebrow · e.g. Group training · Canterbury" />
           <select className={`${input} h-auto`} value={f.hero_file_id} onChange={set('hero_file_id')}>
@@ -510,7 +510,7 @@ export function LandingCard({ a, campaign }: { a: Account; campaign?: Campaign }
           <input className={input} value={f.form_title} onChange={set('form_title')} placeholder="Form title · Where should I send your price?" />
           <input className={input} value={f.form_hint} onChange={set('form_hint')} placeholder="Form hint · Your details go only to me" />
           <input className={input} value={f.thanks_title} onChange={set('thanks_title')} placeholder="Thanks title · Thanks {first}, one last step" />
-          {hasWhatsApp && <input className={input} value={f.whatsapp_prefill} onChange={set('whatsapp_prefill')} placeholder="WhatsApp prefill · Hi, I'm {first}. I'd like a price for ({answers})." />}
+          {hasWhatsApp && <input className={input} value={f.whatsapp_prefill} onChange={set('whatsapp_prefill')} placeholder="Text prefill · Hi, I'm {first}. I'd like a price for ({answers})." />}
         </div>
         <textarea className={`${input} min-h-[56px]`} value={f.thanks_body} onChange={set('thanks_body')} placeholder="What happens next, one or two sentences" />
         </>
@@ -638,7 +638,7 @@ export function CrmCard({ a, onNav, landingLeads, campaign }: { a: Account; onNa
         <ul className="space-y-1 text-sm">
           <li className="flex items-center gap-2"><Dot ok /> <span>Lead inbox: every landing-page lead lands in this client's Leads, with the ad that brought it, and pings the app.</span></li>
           <li className="flex items-center gap-2"><Dot ok={!!a.ghl?.location_id} /> <span>GHL sub-account: {a.ghl?.location_id ? a.ghl.location_name ?? a.ghl.location_id : 'not connected (optional; connect from Manage, Setup)'}</span></li>
-          <li className="flex items-center gap-2"><Dot ok={!!(a.whatsapp_number || a.contact_phone)} /> <span>WhatsApp hand-off: {a.whatsapp_number || a.contact_phone || 'no number on file'}</span></li>
+          <li className="flex items-center gap-2"><Dot ok={!!(a.whatsapp_number || a.contact_phone)} /> <span>Text hand-off: {a.whatsapp_number || a.contact_phone || 'no number on file'}</span></li>
           <li className="flex items-center gap-2"><Dot ok={ok} /> <span>{crm?.tested_at ? `Test lead sent ${relTime(crm.tested_at)}` : landingLeads ? `${landingLeads} lead${landingLeads === 1 ? '' : 's'} from the page already` : 'Not tested yet'}</span></li>
         </ul>
         <button onClick={() => void test()} disabled={busy} className={btn.secondary}>{busy ? 'Sending…' : 'Send a TEST lead'}</button>
@@ -684,7 +684,7 @@ export function PublishCard({ a, approved }: { a: Account; approved: Creative[] 
       <Head id="publish" n={10} title="Ads Manager" ok={published > 0} right={camp?.link ? <a href={camp.link} target="_blank" rel="noreferrer" className={btn.ghost}>Open <Icon name="external" className="h-3 w-3" /></a> : null} />
       <div id="launch-live" className="space-y-3 p-4 scroll-mt-20">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <label className="text-xs text-stone-500">Budget £/day<input className={`${input} mt-1`} value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="numeric" /></label>
+          <label className="text-xs text-stone-500">Budget $/day<input className={`${input} mt-1`} value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="numeric" /></label>
           <label className="text-xs text-stone-500">Radius (miles)<input className={`${input} mt-1`} value={radius} onChange={(e) => setRadius(e.target.value)} inputMode="numeric" disabled={!!camp?.adset_id} /></label>
           <label className="text-xs text-stone-500">Age from<input className={`${input} mt-1`} value={age[0]} onChange={(e) => setAge([e.target.value, age[1]])} inputMode="numeric" disabled={!!camp?.adset_id} /></label>
           <label className="text-xs text-stone-500">Age to<input className={`${input} mt-1`} value={age[1]} onChange={(e) => setAge([age[0], e.target.value])} inputMode="numeric" disabled={!!camp?.adset_id} /></label>

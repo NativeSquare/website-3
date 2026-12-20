@@ -9,7 +9,7 @@ type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 type SB = { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 const nl = (v: unknown) => esc(v).replace(/\n/g, '<br>');
-const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
 function table(rows: Array<[string, unknown]>) {
   const body = rows.filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([k, v]) => `<tr><td style="width:32%;color:#666;padding:4px 8px 4px 0;vertical-align:top">${esc(k)}</td><td style="padding:4px 0">${nl(v)}</td></tr>`).join('');
@@ -27,15 +27,15 @@ export function profileHtml(acc: Json, steps: Json[], origin: string): string {
   parts.push(`<h1>${esc(acc.name)} · Client profile</h1>`);
   parts.push(`<p style="color:#666">${esc(AGENCY.name)} onboarding doc. Rewritten automatically on ${esc(when(new Date().toISOString()))}. Edit in the app, not here: the next save overwrites this page.</p>`);
   parts.push(h('Business'));
-  parts.push(table([['Business', acc.name], ['What they do', acc.trade], ['Category', acc.category], ['Website', acc.website], ['Town', p.town ?? acc.area], ['Address', p.address], ['Postcode', p.postcode], ['Travel radius', p.radius_miles ? `${p.radius_miles} miles` : ''], ['Region', p.region], ['Status', acc.status], ['Client since', when(acc.created_at)]]));
+  parts.push(table([['Business', acc.name], ['What they do', acc.trade], ['Category', acc.category], ['Website', acc.website], ['Town', p.town ?? acc.area], ['Address', p.address], ['ZIP', p.postcode], ['Travel radius', p.radius_miles ? `${p.radius_miles} miles` : ''], ['Region', p.region], ['Status', acc.status], ['Client since', when(acc.created_at)]]));
   parts.push(h('Contact'));
-  parts.push(table([['Owner / contact', acc.contact_name], ['Email', acc.contact_email], ['Mobile', acc.contact_phone], ['WhatsApp (business)', acc.whatsapp_number], ['Hours', p.hours], ['Who answers the phone', p.answers_phone]]));
+  parts.push(table([['Owner / contact', acc.contact_name], ['Email', acc.contact_email], ['Mobile', acc.contact_phone], ['Business phone', acc.whatsapp_number], ['Hours', p.hours], ['Who answers the phone', p.answers_phone]]));
   parts.push(h('Offer and pricing'));
   parts.push(table([['What they want more of', p.offer], ['Price anchor', p.price_anchor], ['Target customer', p.target], ['Offer we run', offer.headline ?? offer.name], ['Price / anchor in ads', offer.price], ['Guarantee / risk reversal', offer.guarantee], ['What is included', Array.isArray(offer.includes) ? offer.includes.join('\n') : offer.includes], ['Audience', offer.audience], ['Proof to use', offer.proof ?? p.proof], ['Call to action', offer.cta], ['Tone', offer.tone], ['Offer notes', offer.notes]]));
   parts.push(h('Why people pick them'));
   parts.push(table([['Why', p.why], ['Proof', p.proof], ['Who they are', p.who], ['Never say / rules', p.rules], ['Voice', b.voice ?? p.voice], ['Tagline', b.tagline], ['Links', p.links]]));
   parts.push(h('Brand'));
-  parts.push(table([['Primary colour', b.colour], ['Second colour', b.colour2], ['Font', b.font], ['Logo', b.logo_file_id ? `https://drive.google.com/file/d/${b.logo_file_id}/view` : 'Not uploaded']]));
+  parts.push(table([['Primary color', b.colour], ['Second color', b.colour2], ['Font', b.font], ['Logo', b.logo_file_id ? `https://drive.google.com/file/d/${b.logo_file_id}/view` : 'Not uploaded']]));
   parts.push(h('Meta'));
   parts.push(table([['Ad account', m.ad_account_id], ['Facebook page id', m.page_id], ['Page URL', m.page_url], ['Pixel', m.pixel_id], ['Access granted', when(m.access_granted_at)], ['Campaign', L.campaign?.name], ['Campaign id', L.campaign?.campaign_id], ['Campaign status', L.campaign?.status]]));
   parts.push(h('Links'));

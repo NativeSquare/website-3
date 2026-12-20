@@ -150,24 +150,24 @@ export default function LandingPublic({ slug, campaignSlug }: { slug: string; ca
   const submit = async () => {
     setErr(null);
     if (f.name.trim().length < 2) return setErr('Your name, please');
-    if (f.phone.replace(/\D/g, '').length < 10) return setErr('A mobile number we can message on WhatsApp');
+    if (f.phone.replace(/\D/g, '').length < 10) return setErr('A mobile number we can text');
     setBusy(true);
-    const r = await fetch('/api/launch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'lead', slug: cfg.slug || slug, name: f.name, phone: f.phone, website: f.website, answers: [...answers, ...(f.postcode ? [{ q: 'Postcode', a: f.postcode.toUpperCase() }] : [])], utm: attr, ad_id: attr.ad_id, adset_id: attr.adset_id, campaign_id: attr.campaign_id, fbclid: attr.fbclid, ...(cfg.le_campaign_id ? { le_campaign_id: cfg.le_campaign_id } : {}), page: window.location.origin + window.location.pathname }) }).then((x) => x.json()).catch(() => ({ ok: false }));
+    const r = await fetch('/api/launch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'lead', slug: cfg.slug || slug, name: f.name, phone: f.phone, website: f.website, answers: [...answers, ...(f.postcode ? [{ q: 'ZIP', a: f.postcode }] : [])], utm: attr, ad_id: attr.ad_id, adset_id: attr.adset_id, campaign_id: attr.campaign_id, fbclid: attr.fbclid, ...(cfg.le_campaign_id ? { le_campaign_id: cfg.le_campaign_id } : {}), page: window.location.origin + window.location.pathname }) }).then((x) => x.json()).catch(() => ({ ok: false }));
     setBusy(false);
-    if (!r.ok) return setErr(r.error ?? 'Could not send. Try WhatsApp below.');
+    if (!r.ok) return setErr(r.error ?? 'Could not send. Text us below.');
     (window as unknown as AvecPixel).fbq?.('track', 'Lead');
     go(thanksStep);
     const cfgAddons = cfg.addons ?? [];
     if (cfgAddons.includes('whatsapp') && cfg.whatsapp) {
       const firstName = f.name.trim().split(' ')[0] || 'there';
-      const ans = [...answers, ...(f.postcode ? [{ q: 'Postcode', a: f.postcode.toUpperCase() }] : [])].map((a) => a.a).join(', ');
+      const ans = [...answers, ...(f.postcode ? [{ q: 'ZIP', a: f.postcode }] : [])].map((a) => a.a).join(', ');
       const pf = (L.whatsapp_prefill || `Hi, I'm {first}. I've just sent my details on your page ({answers}).`).replace('{first}', firstName).replace('{answers}', ans || cfg.offer || cfg.trade || '');
-      window.open(`https://wa.me/${waNumber(cfg.whatsapp)}?text=${encodeURIComponent(pf)}`, '_blank');
+      window.open(`sms:+${waNumber(cfg.whatsapp)}?body=${encodeURIComponent(pf)}`, '_blank');
     }
   };
   const brief = answers.map((a) => a.a).join(', ');
   const prefill = (L.whatsapp_prefill || `Hi, I'm {first}. I've just sent my details on your page ({answers}).`).replace('{first}', first || 'there').replace('{answers}', brief || cfg.offer || cfg.trade || '');
-  const wa = cfg.whatsapp ? `https://wa.me/${waNumber(cfg.whatsapp)}?text=${encodeURIComponent(prefill)}` : null;
+  const wa = cfg.whatsapp ? `sms:+${waNumber(cfg.whatsapp)}?body=${encodeURIComponent(prefill)}` : null;
   const Question = ({ q, n }: { q: Q; n: number }) => (
     <div className={`step fade ${n === 1 ? 'first' : ''}`} key={q.q}>
       <p className="stepno">Question {n} of {qs.length}{n === 1 ? ' · takes 30 seconds' : ''}</p>
@@ -238,12 +238,12 @@ export default function LandingPublic({ slug, campaignSlug }: { slug: string; ca
               {brief && <div className="brief">{answers.map((a) => <span key={a.q}>{a.a}</span>)}</div>}
               <div className="form">
                 <div className="field"><label>Your name</label><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" placeholder="First name is fine" /></div>
-                <div className="field"><label>Mobile number</label><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="07…" /></div>
-                {cfg.category?.toLowerCase().startsWith('home') && <div className="field"><label>Postcode</label><input value={f.postcode} onChange={(e) => setF({ ...f, postcode: e.target.value })} autoComplete="postal-code" placeholder="So we know we cover you" /></div>}
+                <div className="field"><label>Mobile number</label><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="(555) 123-4567" /></div>
+                {cfg.category?.toLowerCase().startsWith('home') && <div className="field"><label>ZIP code</label><input value={f.postcode} onChange={(e) => setF({ ...f, postcode: e.target.value })} autoComplete="postal-code" placeholder="So we know we cover you" /></div>}
                 <input style={{ position: 'absolute', left: -9999, opacity: 0, height: 0 }} tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} aria-hidden />
                 {err && <p className="err">{err}</p>}
                 <button className="btn" onClick={() => void submit()} disabled={busy}>{busy ? 'Sending…' : `${L.cta || 'Check availability'} →`}</button>
-                <p className="fine">We'll never share your details. {cfg.name} will message you on WhatsApp{cfg.hours ? ` (${cfg.hours})` : ''}.</p>
+                <p className="fine">We'll never share your details. {cfg.name} will text you{cfg.hours ? ` (${cfg.hours})` : ''}.</p>
               </div>
               {qs.length > 0 && <button className="back" onClick={() => go(step - 1)}>← Back</button>}
             </div>
@@ -260,12 +260,12 @@ export default function LandingPublic({ slug, campaignSlug }: { slug: string; ca
               {showSched && (
                 <a className="btn" style={{ marginTop: 18, textDecoration: 'none', background: 'var(--primary)', boxShadow: '0 8px 20px -8px color-mix(in srgb,var(--primary) 60%,transparent)' }} href={cfg.scheduling_url!} target="_blank" rel="noreferrer">Book your slot →</a>
               )}
-              {showWa && <a className="btn wa" style={{ marginTop: showSched ? 10 : 18, textDecoration: 'none' }} href={wa}>Open WhatsApp and say hi</a>}
-              {!showWa && !showSched && wa && <a className="btn wa" style={{ marginTop: 18, textDecoration: 'none' }} href={wa}>Open WhatsApp and say hi</a>}
+              {showWa && <a className="btn wa" style={{ marginTop: showSched ? 10 : 18, textDecoration: 'none' }} href={wa}>Text us and say hi</a>}
+              {!showWa && !showSched && wa && <a className="btn wa" style={{ marginTop: 18, textDecoration: 'none' }} href={wa}>Text us and say hi</a>}
               {cfg.phone && <p className="fine">Prefer to call? <a href={`tel:${cfg.phone.replace(/\s/g, '')}`} style={{ color: headingColour, fontWeight: 700 }}>{cfg.phone}</a></p>}
               {showWa && (
                 <div className="next">
-                  <div><b>1</b><div><strong>Say hi on WhatsApp</strong><br /><span style={{ color: 'var(--muted)' }}>A quick photo of the job helps, if you have one.</span></div></div>
+                  <div><b>1</b><div><strong>Say hi by text</strong><br /><span style={{ color: 'var(--muted)' }}>A quick photo of the job helps, if you have one.</span></div></div>
                   <div><b>2</b><div><strong>{cfg.name} replies with your price</strong><br /><span style={{ color: 'var(--muted)' }}>Straightforward, no pushy visit.</span></div></div>
                   <div><b>3</b><div><strong>Pick a day that suits you</strong><br /><span style={{ color: 'var(--muted)' }}>Sorted in a couple of messages.</span></div></div>
                 </div>

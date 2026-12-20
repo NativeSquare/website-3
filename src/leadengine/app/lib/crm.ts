@@ -9,7 +9,7 @@ export type ProspectGroup = 'open' | 'won' | 'lost';
 export const PROSPECT_STATUS: Record<ProspectStatus, { label: string; group: ProspectGroup; pill: string; dot: string; hint: string }> = {
   new: { label: 'New', group: 'open', pill: 'bg-sky-50 text-sky-800 ring-sky-200', dot: 'bg-sky-500', hint: 'Just in, nobody has spoken to them' },
   contacted: { label: 'Contacted', group: 'open', pill: 'bg-stone-100 text-stone-700 ring-stone-200', dot: 'bg-stone-400', hint: 'First message or call made' },
-  call_booked: { label: 'Call booked', group: 'open', pill: 'bg-violet-50 text-violet-800 ring-violet-200', dot: 'bg-violet-500', hint: 'A call is in the diary' },
+  call_booked: { label: 'Call booked', group: 'open', pill: 'bg-violet-50 text-violet-800 ring-violet-200', dot: 'bg-violet-500', hint: 'A call is on the calendar' },
   no_show: { label: 'No show', group: 'open', pill: 'bg-amber-50 text-amber-800 ring-amber-200', dot: 'bg-amber-500', hint: 'Missed the call, chase to rebook' },
   pitched: { label: 'Pitched', group: 'open', pill: 'bg-orange-50 text-orange-800 ring-orange-200', dot: 'bg-orange-500', hint: 'Offer made, waiting on them' },
   follow_up: { label: 'Follow up', group: 'open', pill: 'bg-amber-50 text-amber-800 ring-amber-200', dot: 'bg-amber-500', hint: 'They asked for time; a date is set' },
@@ -51,7 +51,7 @@ export type ProspectNote = { id: string; prospect_id: string; author_id: string 
 
 export const prospectGroup = (p: Pick<Prospect, 'status'>): ProspectGroup => PROSPECT_STATUS[p.status]?.group ?? 'open';
 
-/** What the strip at the top says: open deals, calls in the diary, won this month, pipeline value, close rate. */
+/** What the strip at the top says: open deals, calls on the calendar, won this month, pipeline value, close rate. */
 export function crmNumbers(rows: Prospect[], now = new Date()) {
   const month = now.toISOString().slice(0, 7);
   const open = rows.filter((p) => prospectGroup(p) === 'open');

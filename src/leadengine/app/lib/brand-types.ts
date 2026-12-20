@@ -29,7 +29,7 @@ export type BrandInfo = {
   email: string;
   whatsapp: string; // default WhatsApp Business number; Settings can override
   bookingApp?: string;
-  currency: 'GBP';
+  currency: 'USD';
   countryCode: string;
   timezone: string;
   defaultPlanId: string;

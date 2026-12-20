@@ -57,9 +57,9 @@ export type GrowthMonth = {
   label: string;
   newTrials: number;
   newPaying: number;
-  /** £ of MRR added this month */
+  /** $ of MRR added this month */
   newMrr: number;
-  /** £ of payments collected this month (paid, excluding refunds) */
+  /** $ of payments collected this month (paid, excluding refunds) */
   paymentsCollected: number;
 };
 
@@ -85,7 +85,7 @@ export function growthByMonth(
     const monthStart = cur.getTime();
     const monthEnd = new Date(cur.getFullYear(), cur.getMonth() + 1, 1).getTime();
     const monthStr = cur.toISOString().slice(0, 7);
-    const label = cur.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    const label = cur.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
     const inM = inRange({ from: monthStart, to: monthEnd });
 
     months.push({

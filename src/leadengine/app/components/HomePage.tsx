@@ -114,7 +114,7 @@ export default function HomePage({ onNav }: { onNav: (to: string) => void }) {
         <h1 className="display text-2xl">
           {greeting}, {me ? firstName(me.name) : 'team'}
         </h1>
-        <p className="text-xs text-stone-500">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <p className="text-xs text-stone-500">{new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </div>
 
       <section>

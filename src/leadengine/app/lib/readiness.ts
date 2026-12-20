@@ -43,7 +43,7 @@ export type ReadinessInput = {
   landingReachable?: boolean | null;
 };
 
-const short = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
+const short = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : '');
 
 export function readiness(input: ReadinessInput): Readiness {
   const { account: a, steps, creatives, payments } = input;
@@ -102,7 +102,7 @@ export function readiness(input: ReadinessInput): Readiness {
     const at = L.crm?.tested_at ?? null;
     items.push({ key: 'routing', label: 'Lead routing tested', done: !!at, waitingOn: 'us', fix: 'setup', source: 'auto', at, detail: at ? `Test lead received ${short(at)}` : 'No test lead sent yet' });
   }
-  // 7. £1 Test Drive paid: Stripe (billing.trial_paid_at) or a paid ledger row of kind trial (a bank transfer recorded by staff counts, and shows who).
+  // 7. $1 Test Drive paid: Stripe (billing.trial_paid_at) or a paid ledger row of kind trial (a bank transfer recorded by staff counts, and shows who).
   {
     const stripeAt = a.billing?.trial_paid_at ?? null;
     const row = payments.filter((p) => p.kind === 'trial' && p.status === 'paid').sort((x, y) => x.paid_at.localeCompare(y.paid_at))[0];

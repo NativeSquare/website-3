@@ -307,7 +307,7 @@ export function PagesCard({ open, setOpen }: { open: boolean; setOpen: (v: boole
       {open && (
         <div className="space-y-2 border-b border-stone-100 bg-stone-50/60 p-3">
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-            <input className={input} placeholder={`Name (e.g. ${TRIAL.shortLabel} · Leeds)`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus />
+            <input className={input} placeholder={`Name (e.g. ${TRIAL.shortLabel} · Dallas)`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus />
             <select className={select} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as PageKind })}>
               {PAGE_KINDS.map((k) => (
                 <option key={k.key} value={k.key}>
@@ -595,7 +595,7 @@ export function MoneyCard({ a }: { a: Account }) {
           </select>
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <span className="pointer-events-none absolute left-3 top-2 text-sm text-stone-400">£</span>
+              <span className="pointer-events-none absolute left-3 top-2 text-sm text-stone-400">$</span>
               <input className={`${input} pl-7`} inputMode="decimal" value={mrr} onChange={(e) => setMrr(e.target.value)} placeholder="0" title="Monthly fee" />
             </div>
             <button onClick={() => void patchAccount(a.id, { mrr_gbp: Number(mrr) || 0 })} disabled={Number(mrr) === Number(a.mrr_gbp)} className={btn.dark}>
@@ -706,7 +706,7 @@ function RecordPayment({ a, onDone }: { a: Account; onDone: () => void }) {
     <div className="space-y-2 border-y border-stone-100 bg-stone-50/60 p-3">
       <div className="grid gap-2 sm:grid-cols-4">
         <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-2 text-sm text-stone-400">£</span>
+          <span className="pointer-events-none absolute left-3 top-2 text-sm text-stone-400">$</span>
           <input className={`${input} pl-7`} inputMode="decimal" placeholder="Amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} autoFocus />
         </div>
         <select className={`${select} w-full`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as PaymentKind, amount: '' })}>
@@ -762,7 +762,7 @@ export function ContactCard({ a, onboardingLink, onCopy, onDeleted }: { a: Accou
         <p className="text-sm font-semibold text-stone-900">{a.contact_name || '—'}</p>
         {wa && (
           <a href={wa} target="_blank" rel="noreferrer" className={`${btn.wa} h-7 px-2 text-xs`}>
-            <WaIcon className="h-3.5 w-3.5" /> WhatsApp
+            <WaIcon className="h-3.5 w-3.5" /> Text
           </a>
         )}
         {tel && (
@@ -779,7 +779,7 @@ export function ContactCard({ a, onboardingLink, onCopy, onDeleted }: { a: Accou
       <dl className="mt-3 grid grid-cols-1 gap-y-1.5 text-xs sm:grid-cols-2">
         <Row k="Mobile" v={a.contact_phone} />
         <Row k="Email" v={a.contact_email} />
-        <Row k="WhatsApp (business)" v={a.whatsapp_number} />
+        <Row k="Business phone" v={a.whatsapp_number} />
         <Row k="Website" v={a.website} href={a.website ?? undefined} />
         <Row k="Portal" v={`${window.location.host}{BASE}/c/${a.slug}`} />
         <div>

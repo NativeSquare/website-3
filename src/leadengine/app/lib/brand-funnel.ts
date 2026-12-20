@@ -2,48 +2,47 @@
 // (skill: customise). The booking lands in your own account's leads.
 import type { FunnelConfig, WeekTemplate } from './brand-types';
 import { BRAND } from './brand-agency';
-import { TRIAL } from '../../server/_offer';
 
 export const FUNNEL: FunnelConfig = {
   landing: {
-    eyebrow: 'For UK local service businesses',
+    eyebrow: 'For HVAC owners doing $1M+ a year',
     headline: 'Book a 15-minute intro call',
     headlineAccent: 'intro call',
     heroImage: '/app/funnel/hero.jpg',
-    heroAlt: 'One of our clients at work',
-    heroBadge: { icon: 'spark', text: `Live in 24 hours · ${TRIAL.label}` },
+    heroAlt: 'An HVAC crew on the job',
+    heroBadge: { icon: 'spark', text: 'Pay per appointment' },
     quizNote: 'takes 30 seconds',
-    reassure: 'A short call to check your area is open and what the system would look like for you.',
-    trust: 'One business per type per area.',
+    reassure: 'A short call on your market, your install calendar and what each booked appointment would cost you.',
+    trust: 'You pay for appointments, not for promises.',
   },
   questions: [
     {
       id: 'type',
-      title: 'What kind of business is it?',
-      short: 'Type',
+      title: 'What do you want more of?',
+      short: 'Focus',
       columns: 2,
       options: [
-        { label: 'Home improvement', icon: 'home' },
-        { label: 'Fitness or wellbeing', icon: 'dumbbell' },
-        { label: 'Medical or dental', icon: 'heart' },
-        { label: 'Something else local', icon: 'spark' },
+        { label: 'System replacements', icon: 'home' },
+        { label: 'New installs', icon: 'spark' },
+        { label: 'Service and repair', icon: 'users' },
+        { label: 'Maintenance plans', icon: 'heart' },
       ],
     },
     {
       id: 'ads',
-      title: 'Running Meta ads at the moment?',
+      title: 'Running Meta ads right now?',
       short: 'Ads',
       columns: 2,
       options: [
         { label: 'Yes, with an agency', icon: 'users' },
-        { label: 'Yes, myself', icon: 'spark' },
+        { label: 'Yes, in house', icon: 'spark' },
         { label: 'Not right now', icon: 'clock' },
         { label: 'Never have', icon: 'help' },
       ],
     },
     {
       id: 'when',
-      title: 'When suits a call?',
+      title: 'When is a good time to talk?',
       short: 'When',
       columns: 2,
       options: [
@@ -54,7 +53,7 @@ export const FUNNEL: FunnelConfig = {
   ],
   form: {
     title: 'Where should we send the call details?',
-    hint: 'We confirm on WhatsApp.',
+    hint: 'We confirm by text.',
     fineprint: 'We never share your details.',
     briefLabel: 'Your answers',
     button: 'Pick a time →',
@@ -78,23 +77,23 @@ export const FUNNEL: FunnelConfig = {
   booking: { type: 'phone_call', durationMin: 15, label: 'Intro call', formName: 'Website funnel', icsName: 'intro-call.ics' },
   confirmation: {
     title: "You're booked in",
-    body: 'Your intro call is confirmed. We will message you on WhatsApp before it.',
+    body: 'Your intro call is confirmed. We will text you before it.',
     prefill: "Hi, it's {first}. I've just booked an intro call for {when}.",
-    buttonLabel: 'Message us on WhatsApp',
+    buttonLabel: 'Text us',
     whenLine: 'Intro call with {coach} · free',
     reminder: 'Need to move it? Message us and we will find another time.',
     whatHappensTitle: 'What happens next',
     whatHappens: [
-      { title: 'We check your area', text: 'One business per type per area.' },
+      { title: 'We study your market', text: 'Your service area, your competitors and the ads they run.' },
       { title: 'The call', text: 'Fifteen minutes on what the system would look like for you.' },
-      { title: 'You decide', text: `If it is a fit, the ${TRIAL.label} goes live within 24 hours.` },
+      { title: 'You decide', text: 'If it is a fit, we build your ads and follow-up.' },
     ],
     bringTitle: 'Have to hand',
-    bring: ['Roughly what you spend on marketing now.', 'The areas you cover.', 'Questions. Bring all of them.'],
+    bring: ['What you spend on marketing each month.', 'Your service area.', 'Your average install ticket and close rate.'],
     faqTitle: 'Questions people ask',
     faqs: [
-      { q: `What does the ${TRIAL.label} cover?`, a: 'The full system installed for the trial: ads, funnel, follow-up and your own portal.' },
-      { q: 'Is there a contract?', a: 'No. Monthly, cancel in two clicks.' },
+      { q: 'What do I pay for?', a: 'Booked appointments. You also cover your own ad spend.' },
+      { q: 'Who answers the leads?', a: 'We follow up with every lead and put the qualified ones on your calendar.' },
     ],
   },
   ui: { tapDelay: 200, haptics: true, confetti: true },

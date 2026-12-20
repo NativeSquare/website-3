@@ -33,7 +33,7 @@ export type ChecksInput = {
   origin: string;
 };
 
-const short = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
+const short = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : '');
 const strip = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 export function goLiveChecks(i: ChecksInput): GoLiveItem[] {
@@ -90,9 +90,9 @@ export function goLiveChecks(i: ChecksInput): GoLiveItem[] {
     !M.pixel_id ? 'No pixel id, the page cannot fire events' : sPix ? sPix.detail : 'PageView on load, Lead on submit · press Check now to confirm with Meta',
     pageUrl, sPix);
   // 7. Hand-off
-  row('handoff', addons.includes('scheduling') ? 'Hand-off set: booking link and WhatsApp' : 'Hand-off set: WhatsApp',
+  row('handoff', addons.includes('scheduling') ? 'Hand-off set: booking link and text' : 'Hand-off set: text',
     addons.includes('scheduling') ? !!camp?.scheduling_url && (!addons.includes('whatsapp') || !!wa) : !!wa,
-    [addons.includes('scheduling') ? (camp?.scheduling_url ? `Booking → ${strip(camp.scheduling_url)}` : 'Scheduling on, no booking link') : null, wa ? `WhatsApp ${wa}` : 'No WhatsApp number on file'].filter(Boolean).join(' · '),
+    [addons.includes('scheduling') ? (camp?.scheduling_url ? `Booking → ${strip(camp.scheduling_url)}` : 'Scheduling on, no booking link') : null, wa ? `Text ${wa}` : 'No business phone on file'].filter(Boolean).join(' · '),
     `${base}/settings`);
   // 8. Lead routing
   row('routing', 'Lead routing tested', !!L.crm?.tested_at,

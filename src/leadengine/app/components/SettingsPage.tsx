@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { saveSettings, useStore } from '../lib/store';
 import { BRAND } from '../lib/brand';
+import { waDigits } from '../lib/format';
 import { source } from '../lib/source';
 import { enableNotifications, localNotify, promptInstall, usePwa } from '../lib/pwa';
 import { Card, Icon, Label, Pill, btn, input } from './ui';
@@ -120,16 +121,16 @@ export default function SettingsPage() {
 
         {/* WhatsApp */}
         <Card className="p-4">
-          <p className="font-bold">WhatsApp Business</p>
-          <p className="mt-0.5 text-xs text-stone-500">Every WhatsApp button opens a chat with the lead in the WhatsApp app on this phone (Business or personal, whichever is installed). This is the gym's number, used in the message templates and the “message us” link you put in ads.</p>
+          <p className="font-bold">Business phone</p>
+          <p className="mt-0.5 text-xs text-stone-500">Every Text button opens your phone’s messaging app. This is the business number used in the message templates and the “text us” link in ads.</p>
           <div className="mt-3 flex gap-2">
-            <input className={input} inputMode="tel" value={wa} onChange={(e) => setWa(e.target.value)} placeholder="07…" />
+            <input className={input} inputMode="tel" value={wa} onChange={(e) => setWa(e.target.value)} placeholder="(555) 123-4567" />
             <button onClick={() => saveSettings({ whatsapp_number: wa.trim() })} className={btn.dark} disabled={wa.trim() === settings.whatsapp_number}>
               Save
             </button>
           </div>
           {settings.whatsapp_number && (
-            <a href={`https://wa.me/${settings.whatsapp_number.replace(/\D/g, '').replace(/^0/, BRAND.countryCode)}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-brand underline">
+            <a href={`sms:+${waDigits(settings.whatsapp_number)}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-brand underline">
               Test the “message us” link ↗
             </a>
           )}
@@ -139,9 +140,9 @@ export default function SettingsPage() {
         <Card className="p-4">
           <p className="font-bold">Connections</p>
           <ul className="mt-3 divide-y divide-stone-100 text-sm">
-            <Conn name="Meta ads" state={ads.length ? 'on' : 'setup'} note={lastAdSync ? `Last sync ${new Date(lastAdSync).toLocaleString('en-GB')}` : 'Connect the ad account in Onboarding, then Sync Meta'} />
+            <Conn name="Meta ads" state={ads.length ? 'on' : 'setup'} note={lastAdSync ? `Last sync ${new Date(lastAdSync).toLocaleString('en-US')}` : 'Connect the ad account in Onboarding, then Sync Meta'} />
             <Conn name="Funnel → CRM" state="on" note="The client's funnel posts every lead to /api/lead with this client's secret. Each new lead triggers the push notification." />
-            <Conn name="Database + logins" state="on" note="Supabase · realtime on" />
+            <Conn name="Database + logins" state="on" note="Convex · realtime on" />
             <Conn name="Calendar" state="on" note="Every booking has “Google Cal” and “.ics” buttons. Two-way sync with Google Calendar is the next step (needs a Google sign-in)." />
             <Conn name="Email" state="on" note="Email buttons open your mail app with a pre-filled message. Sending from inside the CRM would need an email provider (Resend / Gmail API)." />
             <Conn name="SMS" state="soon" note="Not built yet. Twilio or a GHL number would add text reminders and two-way SMS." />

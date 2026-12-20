@@ -229,7 +229,7 @@ export default function LeadsPage({ onOpen, onAdd, params, onNav }: { onOpen: (i
                   </a>
                 )}
                 {wa && (
-                  <a href={wa} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#25D366] text-white" aria-label="WhatsApp">
+                  <a href={wa} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#25D366] text-white" aria-label="Text">
                     <WaIcon />
                   </a>
                 )}
@@ -288,7 +288,7 @@ export default function LeadsPage({ onOpen, onAdd, params, onNav }: { onOpen: (i
                   <td className="px-3 text-right text-xs text-stone-500">{relTime(l.created_at)}</td>
                   <td className="px-2">
                     {wa && (
-                      <a href={wa} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white" title="WhatsApp">
+                      <a href={wa} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white" title="Text">
                         <WaIcon className="h-3.5 w-3.5" />
                       </a>
                     )}

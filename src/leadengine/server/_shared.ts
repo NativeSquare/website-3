@@ -65,7 +65,7 @@ export const ONBOARDING_STEPS: Array<{ key: string; title: string; side: 'client
   { key: 'profile', title: 'Offer, customers and proof', side: 'client', sort: 30 },
   { key: 'meta', title: 'Meta ad account access', side: 'client', sort: 40 },
   { key: 'assets', title: 'Photos and videos uploaded', side: 'client', sort: 50 },
-  { key: 'contact', title: 'WhatsApp number and hours', side: 'client', sort: 60 },
+  { key: 'contact', title: 'Business phone and hours', side: 'client', sort: 60 },
   { key: 'drive', title: 'Drive folder created', side: 'team', sort: 110 },
   { key: 'ads_connected', title: 'Ad account connected and syncing', side: 'team', sort: 120 },
   { key: 'ghl', title: 'GHL sub-account connected', side: 'team', sort: 125 },

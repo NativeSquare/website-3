@@ -27,7 +27,7 @@ export type Vocab = {
 
 const LOCAL_STATUSES: Vocab['statusLabels'] = {
   contacted: { hint: 'Spoken to or messaged' },
-  booked: { label: 'Booked in', short: 'Booked', hint: 'Survey, visit or appointment in the diary' },
+  booked: { label: 'Booked in', short: 'Booked', hint: 'Survey, visit or appointment on the calendar' },
   attended: { label: 'Visited', short: 'Visited', hint: 'Survey or appointment done, no decision yet' },
   offer_made: { label: 'Quote sent', short: 'Quote', hint: 'Price given, waiting on them' },
   follow_up: { label: 'Chasing', short: 'Chasing', hint: 'Chasing a decision' },
@@ -52,7 +52,7 @@ export const VOCABS: Record<Vocab['kind'], Vocab> = {
   },
   medical: {
     kind: 'medical', recurring: false, person: 'Patient', deal: 'Treatment', winVerb: 'Book treatment', memberStatus: { active: 'In treatment', paused: 'On hold', cancelled: 'Cancelled' }, one: 'patient', many: 'Patients', wonTile: 'Patients won', valueTile: 'Revenue', newStat: 'New patients', costPer: 'Cost per patient', upfront: 'Revenue', upfrontSub: 'treatments this period', bookingNoun: 'consultation',
-    statusLabels: { ...LOCAL_STATUSES, booked: { label: 'Appointment booked', short: 'Booked', hint: 'Consultation in the diary' }, attended: { label: 'Seen', short: 'Seen', hint: 'Consultation done, no decision yet' }, offer_made: { label: 'Plan sent', short: 'Plan', hint: 'Treatment plan and price given' }, joined: { label: 'Patient', short: 'Patient', hint: 'Treatment booked and paid' } },
+    statusLabels: { ...LOCAL_STATUSES, booked: { label: 'Appointment booked', short: 'Booked', hint: 'Consultation on the calendar' }, attended: { label: 'Seen', short: 'Seen', hint: 'Consultation done, no decision yet' }, offer_made: { label: 'Plan sent', short: 'Plan', hint: 'Treatment plan and price given' }, joined: { label: 'Patient', short: 'Patient', hint: 'Treatment booked and paid' } },
     bookingTypes: { free_class: { label: 'Consultation', minutes: 30 }, tour: { label: 'Practice visit', minutes: 30 }, pt_consult: { label: 'Assessment', minutes: 45 }, phone_call: { label: 'Phone call', minutes: 15 } },
   },
 };

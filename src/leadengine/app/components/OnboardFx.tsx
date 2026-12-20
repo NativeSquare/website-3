@@ -79,7 +79,7 @@ export function VideoSlot({ url, title, caption }: { url?: string; title: string
       <span className="absolute right-3 top-3 rounded-full bg-white/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/80">Coming soon</span>
       <div className="absolute inset-0 flex items-center justify-center">
         <span className="ob-pulse ob-float flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-xl">
-          <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" fill="#FF3102"><path d="M7 4v16l14-8z" /></svg>
+          <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" fill="#0083F5"><path d="M7 4v16l14-8z" /></svg>
         </span>
       </div>
       <div className="absolute bottom-3 left-3 right-3">
@@ -116,7 +116,7 @@ export function RadiusRadar({ miles, place }: { miles: number; place: string }) 
       <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
         <div>
           <p className="display text-2xl text-white">{miles || '–'} <span className="text-sm">miles</span></p>
-          <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">around {place || 'your postcode'}</p>
+          <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">around {place || 'your ZIP code'}</p>
         </div>
         <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/80">your patch</span>
       </div>
@@ -225,7 +225,7 @@ export function Confetti() {
     const dpr = window.devicePixelRatio || 1;
     const w = c.clientWidth, h = c.clientHeight;
     c.width = w * dpr; c.height = h * dpr; ctx.scale(dpr, dpr);
-    const colours = ['#FF3102', '#FFB199', '#201E1F', '#ffffff', '#FAF7F1', '#FF6A3D'];
+    const colours = ['#0083F5', '#99CDFB', '#060504', '#ffffff', '#FDFCFC', '#3DA2F7'];
     const ps = Array.from({ length: 140 }, () => {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = 7 + Math.random() * 9;
       return { x: w / 2, y: h * 0.28, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 5 + Math.random() * 6, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3, c: colours[Math.floor(Math.random() * colours.length)], life: 1 };

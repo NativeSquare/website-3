@@ -108,7 +108,7 @@ export type B2BValues = Record<string, number | null>;
 
 const paidRow = (p: Payment) => p.status === 'paid' || p.status === 'refunded';
 const pounds = (p: Payment) => ((p.kind === 'refund' ? -1 : 1) * p.amount_pence) / 100;
-/** The day a client became a paying client: paid_from, else their first real payment (the £1 trial does not count). */
+/** The day a client became a paying client: paid_from, else their first real payment (the $1 trial does not count). */
 export function saleDate(a: Pick<Account, 'paid_from'>, pays: Payment[]): string | null {
   if (a.paid_from) return a.paid_from;
   let first: string | null = null;

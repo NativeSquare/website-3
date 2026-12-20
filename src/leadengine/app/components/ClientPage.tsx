@@ -374,7 +374,7 @@ function Overview({ a, r, health, onNav, onOpenLead, params }: { a: Account; r: 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="display text-xl">{greeting}, {me ? firstName(me.name) : 'team'}</h2>
-          <p className="text-xs text-stone-500">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="text-xs text-stone-500">{new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
         <div className="flex gap-1 rounded-lg bg-stone-100 p-1">
           {OVERVIEW_PERIODS.map((p) => (
@@ -525,7 +525,7 @@ function Overview({ a, r, health, onNav, onOpenLead, params }: { a: Account; r: 
                   <li key={b.id} onClick={() => onOpenLead(lead.id)} className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-stone-50">
                     <div className="w-12 shrink-0 text-center">
                       <p className="text-sm font-bold tabular-nums">{fmtTime(b.at)}</p>
-                      <p className="text-[10px] text-stone-400">{new Date(b.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</p>
+                      <p className="text-[10px] text-stone-400">{new Date(b.at).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</p>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{lead.name}</p>
@@ -752,7 +752,7 @@ function NewCampaignModal({ a, onClose, onCreated }: { a: Account; onClose: () =
               {(['whatsapp', 'scheduling'] as CampaignAddon[]).map((addon) => (
                 <button key={addon} type="button" onClick={() => toggleAddon(addon)}
                   className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset capitalize ${addons.includes(addon) ? 'bg-stone-900 text-white ring-stone-900' : 'ring-stone-200 text-stone-600 hover:ring-stone-400'}`}>
-                  {addon === 'whatsapp' ? 'WhatsApp' : 'Scheduling'}
+                  {addon === 'whatsapp' ? 'Text' : 'Scheduling'}
                 </button>
               ))}
             </div>

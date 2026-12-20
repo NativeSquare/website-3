@@ -46,31 +46,31 @@ type Copy = { assets: string; areaTitle: string; areaSub: string; radiusLabel: s
 const COME_TO_YOU = { areaTitle: 'Where are you based?', areaSub: 'We build the targeting around your location and how far people will travel to you.', radiusLabel: 'How far will people travel to you?' };
 const COPY: Record<Kind, Copy> = {
   home: {
-    assets: 'Real jobs, your team, your van, your place. Phone footage is perfect.',
+    assets: 'Real installs, your techs, your trucks, your shop. Phone footage is perfect.',
     areaTitle: 'Where do you work?', areaSub: "We build the targeting around your base and how far you'll travel for a job.", radiusLabel: 'How far will you travel for work?',
-    offerLabel: 'The job or service you want more of', offerPh: ['Full roof replacements', 'Resin driveways', 'Air source heat pumps', 'Bespoke kitchens'],
-    pricePh: 'From £6,500', targetPh: 'Homeowners 35 to 65, usually after a leak or a quote that felt too high…',
-    whyPh: 'Guarantees, years trading, awards, the thing customers always mention…', rulesPh: "Claims you can't back up, competitors not to name, work you don't do…",
-    taglinePh: 'Roofs done properly since 1998', voicePh: "Friendly and plain. We say 'quote' not 'estimate'.",
+    offerLabel: 'The job or service you want more of', offerPh: ['AC system replacements', 'Furnace installs', 'Heat pump installs', 'Ductless mini-splits'],
+    pricePh: 'From $7,500', targetPh: 'Homeowners 35 to 65 with a system over 10 years old or a repair quote that felt too high…',
+    whyPh: 'Warranties, years in business, reviews, the thing customers always mention…', rulesPh: "Claims you can't back up, competitors not to name, work you don't do…",
+    taglinePh: 'Comfort done right since 1998', voicePh: "Straight and friendly. We say 'estimate' not 'quote'.",
   },
   fitness: {
     assets: 'Your space, your coaches, members training, real results. Phone footage is perfect.', ...COME_TO_YOU,
-    offerLabel: 'The membership or programme you want more of', offerPh: ['12-week transformations', 'Small group PT', 'Monthly membership', 'Reformer Pilates classes'],
-    pricePh: '£89 a month', targetPh: 'Busy professionals 30 to 50 within 15 minutes, want to lose weight and feel strong again…',
+    offerLabel: 'The membership or program you want more of', offerPh: ['12-week transformations', 'Small group PT', 'Monthly membership', 'Reformer Pilates classes'],
+    pricePh: '$89 a month', targetPh: 'Busy professionals 30 to 50 within 15 minutes, want to lose weight and feel strong again…',
     whyPh: 'Results, the coaches, the community, the thing members always mention…', rulesPh: "Claims you can't back up, competitors not to name, services you don't offer…",
     taglinePh: 'Stronger in 12 weeks', voicePh: "Upbeat and direct. We say 'members' not 'clients'.",
   },
   medical: {
     assets: 'Your clinic, your team, treatments in progress, real results. Phone footage is perfect.', ...COME_TO_YOU,
     offerLabel: 'The treatment you want more of', offerPh: ['Dental implants', 'Invisalign', 'Laser hair removal', 'Anti-wrinkle treatments'],
-    pricePh: 'From £1,995', targetPh: "Women 30 to 55 who've been thinking about it for a while and want a clinic they trust…",
+    pricePh: 'From $1,995', targetPh: "Women 30 to 55 who've been thinking about it for a while and want a clinic they trust…",
     whyPh: 'Qualifications, years in practice, results, the thing patients always mention…', rulesPh: "Claims you can't back up, competitors not to name, treatments you don't offer…",
     taglinePh: 'Confident smiles since 2009', voicePh: "Warm and professional. We say 'treatment' not 'procedure'.",
   },
   local: {
     assets: 'Your place, your team, your work, happy customers. Phone footage is perfect.', ...COME_TO_YOU,
-    offerLabel: 'The service you want more of', offerPh: ['Dog grooming', 'Wedding photography', 'Driving lessons', 'Accounts for sole traders'],
-    pricePh: 'From £120', targetPh: 'Local people 30 to 60 who want it done properly by someone they can trust…',
+    offerLabel: 'The service you want more of', offerPh: ['Dog grooming', 'Wedding photography', 'Driving lessons', 'Bookkeeping for freelancers'],
+    pricePh: 'From $120', targetPh: 'Local people 30 to 60 who want it done properly by someone they can trust…',
     whyPh: 'Guarantees, years trading, reviews, the thing customers always mention…', rulesPh: "Claims you can't back up, competitors not to name, services you don't offer…",
     taglinePh: 'Done properly, first time', voicePh: "Friendly and plain. We say 'customers' not 'clients'.",
   },
@@ -109,7 +109,7 @@ export default function OnboardPublic({ token: initial }: { token: string | null
     if (paid === '0') setErr(`No payment was taken. Pay the ${TRIAL.todayLabel} when you're ready to carry on.`);
     void confirm.then((justPaid) => getState(token).then((j) => {
       if (justPaid && j?.ok && !provisioned.current) {
-        // Back from Stripe with the £1 paid: start the engine now (the folder, the share, the login), then carry on.
+        // Back from Stripe with the $1 paid: start the engine now (the folder, the share, the login), then carry on.
         provisioned.current = true;
         void runIgnition(token);
       }
@@ -156,7 +156,7 @@ export default function OnboardPublic({ token: initial }: { token: string | null
     const tok = r.token as string;
     window.history.replaceState(null, '', `${BASE}/onboard/${tok}`);
     if (r.checkout_url) {
-      // The £1 comes first: Stripe Checkout in this tab, back to this link afterwards.
+      // The $1 comes first: Stripe Checkout in this tab, back to this link afterwards.
       window.location.href = r.checkout_url as string;
       return;
     }
@@ -345,10 +345,10 @@ function Welcome({ video, onStart }: { video?: string; onStart: () => void }) {
       <div className="ob-up ob-d3 mt-5"><VideoSlot url={video} title={`A quick hello from ${BRAND.shortName}`} caption="Welcome video · about a minute" /></div>
       <ol className="space-y-3">
         <Li n={1} t="The business" s="What you do, where, what you sell. Short answers are fine." d={4} />
-        <Li n={2} t="Your brand and your proof" s="Logo, colours, reviews, the thing customers always mention." d={5} />
+        <Li n={2} t="Your brand and your proof" s="Logo, colors, reviews, the thing customers always mention." d={5} />
         <Li n={3} t="Your photos" s="At the end you get your own folder. Drop in as much as you can." d={6} />
       </ol>
-      <p className="ob-up ob-d7 mt-5 rounded-xl bg-stone-50 px-3.5 py-3 text-xs text-stone-500">Handy to have nearby: your logo, a rough idea of your prices, and the WhatsApp number enquiries should reach.</p>
+      <p className="ob-up ob-d7 mt-5 rounded-xl bg-stone-50 px-3.5 py-3 text-xs text-stone-500">Handy to have nearby: your logo, a rough idea of your prices, and the phone number new leads should reach.</p>
       <button type="button" onClick={onStart} className={`${primary} ob-pulse ob-up ob-d7`}>Let's go <span className="ob-arrow">→</span></button>
     </div>
   );
@@ -357,7 +357,7 @@ function Welcome({ video, onStart }: { video?: string; onStart: () => void }) {
 function ScreenBasics({ value, onNext }: { value: { name: string; trade: string; website: string }; onNext: (v: { name: string; trade: string; website: string }) => void }) {
   const [f, setF] = useState(value);
   const s = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
-  const ph = useTypewriter(['Roofing', 'Personal training', 'Dental implants', 'Resin driveways', 'Dog grooming', 'Kitchen fitting', 'Heat pumps']);
+  const ph = useTypewriter(['HVAC', 'AC replacement', 'Furnace installs', 'Heat pumps', 'Ductless systems']);
   return (
     <form onSubmit={(e) => { e.preventDefault(); onNext(f); }}>
       <H title="First, the basics." sub="So the ads, the funnel and the follow-up are in your name from day one." />
@@ -380,7 +380,7 @@ function ScreenYou({ saving, onBack, onNext }: { saving: boolean; onBack: () => 
       <div className="space-y-4">
         <Field label="Your name" d={1}><input className={field} value={f.contact_name} onChange={s('contact_name')} required autoFocus autoComplete="name" /></Field>
         <Field label="Email" hint="Please use the same email you used for payment, so everything links up." d={2}><input className={field} type="email" value={f.contact_email} onChange={s('contact_email')} required autoComplete="email" /></Field>
-        <Field label="Mobile" hint="We'll WhatsApp you on this number." d={3}><input className={field} inputMode="tel" value={f.contact_phone} onChange={s('contact_phone')} required autoComplete="tel" /></Field>
+        <Field label="Mobile" hint="We'll text you on this number." d={3}><input className={field} inputMode="tel" value={f.contact_phone} onChange={s('contact_phone')} required autoComplete="tel" /></Field>
       </div>
       <Next saving={saving} label="Create my account" />
       <BackBtn onClick={onBack} />
@@ -400,7 +400,7 @@ function ScreenBusiness({ a, saving, onSave }: StepProps) {
       <H title="First, the basics." sub="So the ads, the funnel and the follow-up are in your name from day one." />
       <div className="space-y-4">
         <Field label="Business name" d={1}><input className={field} value={f.name} onChange={s('name')} required /></Field>
-        <Field label="What you do" hint="Roofing, personal training, dental implants, dog grooming…" d={2}><input className={field} value={f.trade} onChange={s('trade')} required /></Field>
+        <Field label="What you do" hint="HVAC, plumbing and heating, air conditioning…" d={2}><input className={field} value={f.trade} onChange={s('trade')} required /></Field>
         <Field label="Website" hint="Optional. Your Facebook or Instagram page is fine too." d={3}><input className={field} placeholder="https://" value={f.website} onChange={s('website')} /></Field>
         <Field label="Your name" d={4}><input className={field} value={f.contact_name} onChange={s('contact_name')} required /></Field>
         <Field label="Email" hint="Please use the same email you used for payment, so everything links up." d={5}><input className={field} type="email" value={f.contact_email} onChange={s('contact_email')} required /></Field>
@@ -452,14 +452,14 @@ function ScreenPay({ a, token }: { a: Account; token: string }) {
           </div>
           <div className="text-right">
             <p className="font-mono text-[10px] uppercase tracking-widest text-stone-400">From day {TRIAL.days + 1}</p>
-            <p className="display text-xl text-stone-900">{chosen.monthly ? `£${chosen.monthly}/month` : 'Agreed on a call'}</p>
+            <p className="display text-xl text-stone-900">{chosen.monthly ? `$${chosen.monthly}/month` : 'Agreed on a call'}</p>
           </div>
         </div>
         <p className="mt-2 text-xs text-stone-500">{chosen.monthly ? `Your plan starts itself on day ${TRIAL.days + 1} and bills monthly. Cancel any time before then and you pay nothing more.` : `${chosen.label} a month, or more than one location, is priced for you. Pay the ${TRIAL.todayLabel} now; we agree the fee with you this week.`}</p>
       </div>
       {err && <Err>{err}</Err>}
       {a.payments === false ? (
-        <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">{`Payments aren't switched on yet. We'll take the ${TRIAL.todayLabel} with you on WhatsApp.`}</p>
+        <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">{`Payments aren't switched on yet. We'll take the ${TRIAL.todayLabel} with you by text.`}</p>
       ) : (
         <button type="button" onClick={() => void go()} disabled={busy} className={primary}>
           {busy ? <><Spinner /> Opening Stripe…</> : <>{TRIAL.payButton} <span className="ob-arrow">→</span></>}
@@ -479,9 +479,9 @@ function ScreenArea({ a, saving, onSave }: StepProps) {
     <form onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
       <H title={c.areaTitle} sub={c.areaSub} />
       <div className="space-y-4">
-        <Field label="Business address" hint="Where you're based. Home address is fine if you work from home." d={1}><textarea className={`${field} min-h-[64px] resize-y`} placeholder="12 High Street, Guildford" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} required autoComplete="street-address" /></Field>
-        <Field label="Postcode" d={2}><input className={`${field} max-w-[180px] uppercase`} placeholder="GU1 3AA" value={f.postcode} onChange={(e) => setF({ ...f, postcode: e.target.value })} required autoCapitalize="characters" autoComplete="postal-code" /></Field>
-        <Field label={c.radiusLabel} hint="In miles from your postcode. That becomes your radius." d={3}>
+        <Field label="Business address" hint="Where you're based. Home address is fine if you work from home." d={1}><textarea className={`${field} min-h-[64px] resize-y`} placeholder="1200 Main Street, Dallas, TX" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} required autoComplete="street-address" /></Field>
+        <Field label="ZIP code" d={2}><input className={`${field} max-w-[180px]`} placeholder="75201" value={f.postcode} onChange={(e) => setF({ ...f, postcode: e.target.value })} required inputMode="numeric" autoComplete="postal-code" /></Field>
+        <Field label={c.radiusLabel} hint="In miles from your ZIP code. That becomes your radius." d={3}>
           <div className="flex items-center gap-2">
             <input className={`${field} max-w-[120px]`} type="number" inputMode="numeric" min={1} max={200} value={f.radius_miles} onChange={(e) => setF({ ...f, radius_miles: e.target.value })} required />
             <span className="text-sm text-stone-500">miles</span>
@@ -491,7 +491,7 @@ function ScreenArea({ a, saving, onSave }: StepProps) {
               <button key={n} type="button" onClick={() => setF({ ...f, radius_miles: String(n) })} className={chip(f.radius_miles === String(n))}>{n} miles</button>
             ))}
           </div>
-          <RadiusRadar miles={Number(f.radius_miles) || 0} place={f.postcode.toUpperCase()} />
+          <RadiusRadar miles={Number(f.radius_miles) || 0} place={f.postcode} />
         </Field>
       </div>
       <Next saving={saving} />
@@ -554,12 +554,12 @@ function ScreenBrand({ a, token, saving, onSave }: StepProps & { token: string }
   };
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
-      <H title="Your brand" sub="Logo, colours and how you sound. We match it, we don't reinvent it. Watch the ad change as you pick." />
+      <H title="Your brand" sub="Logo, colors and how you sound. We match it, we don't reinvent it. Watch the ad change as you pick." />
       <BrandPreview name={a.name} trade={a.trade} colour={f.colour} colour2={f.colour2} tagline={f.tagline} />
       <div className="mt-5 space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Main colour" d={1}><div className="flex items-center gap-2"><input type="color" value={f.colour} onChange={(e) => setF({ ...f, colour: e.target.value })} className="h-11 w-14 cursor-pointer rounded-lg border border-stone-300 bg-white p-1" /><input className={field} value={f.colour} onChange={(e) => setF({ ...f, colour: e.target.value })} /></div></Field>
-          <Field label="Second colour" d={2}><div className="flex items-center gap-2"><input type="color" value={f.colour2} onChange={(e) => setF({ ...f, colour2: e.target.value })} className="h-11 w-14 cursor-pointer rounded-lg border border-stone-300 bg-white p-1" /><input className={field} value={f.colour2} onChange={(e) => setF({ ...f, colour2: e.target.value })} /></div></Field>
+          <Field label="Main color" d={1}><div className="flex items-center gap-2"><input type="color" value={f.colour} onChange={(e) => setF({ ...f, colour: e.target.value })} className="h-11 w-14 cursor-pointer rounded-lg border border-stone-300 bg-white p-1" /><input className={field} value={f.colour} onChange={(e) => setF({ ...f, colour: e.target.value })} /></div></Field>
+          <Field label="Second color" d={2}><div className="flex items-center gap-2"><input type="color" value={f.colour2} onChange={(e) => setF({ ...f, colour2: e.target.value })} className="h-11 w-14 cursor-pointer rounded-lg border border-stone-300 bg-white p-1" /><input className={field} value={f.colour2} onChange={(e) => setF({ ...f, colour2: e.target.value })} /></div></Field>
         </div>
         <Field label="Tagline, if you have one" d={3}><input className={field} placeholder={c.taglinePh} value={f.tagline} onChange={(e) => setF({ ...f, tagline: e.target.value })} /></Field>
         <div className="ob-up ob-d4">
@@ -581,10 +581,10 @@ function ScreenContact({ a, saving, onSave, last }: StepProps & { last: boolean 
   const [f, setF] = useState({ whatsapp_number: a.whatsapp_number ?? a.contact_phone ?? '', hours: a.profile.hours ?? '', answers_phone: a.profile.answers_phone ?? '' });
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
-      <H title="Where should enquiries go?" sub="Every enquiry gets a reply within 60 seconds and lands in your portal. This is who they reach." />
+      <H title="Where should leads go?" sub="Every lead gets a reply within 60 seconds and lands in your portal. This is who they reach." />
       <ChatPreview business={a.name} offer={a.profile.offer} />
       <div className="mt-5 space-y-4">
-        <Field label="WhatsApp number" hint="The number customers and our follow-up messages will reach." d={1}><input className={field} inputMode="tel" value={f.whatsapp_number} onChange={(e) => setF({ ...f, whatsapp_number: e.target.value })} required /></Field>
+        <Field label="Business phone" hint="The number customers and our follow-up messages will reach." d={1}><input className={field} inputMode="tel" value={f.whatsapp_number} onChange={(e) => setF({ ...f, whatsapp_number: e.target.value })} required /></Field>
         <Field label="Who answers, and when" d={2}><input className={field} placeholder="Me, Mon to Sat 8 to 6" value={f.answers_phone} onChange={(e) => setF({ ...f, answers_phone: e.target.value })} /></Field>
         <Field label="Opening hours" d={3}><input className={field} placeholder="Mon to Fri 8 to 6, Sat 9 to 1" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} /></Field>
       </div>
@@ -685,7 +685,7 @@ function End({ a, token, video }: { a: Account; token: string; video?: string })
     if (acc.login && !link) void fetchLink();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acc.login]);
-  const wa = BRAND.whatsapp ? `https://wa.me/${waDigits(BRAND.whatsapp)}?text=${encodeURIComponent(`Hi, it's ${acc.contact_name || acc.name} from ${acc.name}. Just finished onboarding.`)}` : null;
+  const wa = BRAND.whatsapp ? `sms:+${waDigits(BRAND.whatsapp)}?body=${encodeURIComponent(`Hi, it's ${acc.contact_name || acc.name} from ${acc.name}. Just finished onboarding.`)}` : null;
   return (
     <div className="relative">
       <Confetti />
@@ -694,11 +694,11 @@ function End({ a, token, video }: { a: Account; token: string; video?: string })
       </div>
       <h1 className="ob-up ob-d1 mt-5 text-center text-2xl font-bold tracking-tight text-stone-900">That's everything, {first}.</h1>
       <p className="ob-up ob-d2 mt-2 text-center text-sm text-stone-500">We're on it. Here's what happens now.</p>
-      <div className="ob-up ob-d3 mt-5"><VideoSlot url={video} title="What happens next, from Sam" caption="End video · 5 minutes" /></div>
+      <div className="ob-up ob-d3 mt-5"><VideoSlot url={video} title="What happens next, from Alex" caption="End video · 5 minutes" /></div>
       <ol className="space-y-3">
         <Li n={1} t="Your folder is ready" s={`Add your photos and videos. ${COPY[kindOf(acc)].assets} As many as you can.${acc.drive.shared && acc.drive.shared_with ? ` It's shared with ${acc.drive.shared_with}, so Google has emailed you the link too.` : ''}`} d={4} />
-        <Li n={2} t="Your portal is ready" s={`Every enquiry, every stage, one screen. Open it below, or sign in any time with your email.${acc.welcome_email ? ' We have emailed you the links too.' : ''}`} d={5} />
-        <Li n={3} t="We build" s="Your ads and your funnel come from what you've just told us. You'll hear from us on WhatsApp." d={6} />
+        <Li n={2} t="Your portal is ready" s={`Every lead, every stage, one screen. Open it below, or sign in any time with your email.${acc.welcome_email ? ' We have emailed you the links too.' : ''}`} d={5} />
+        <Li n={3} t="We build" s="Your ads and your funnel come from what you've just told us. You'll hear from us by text." d={6} />
       </ol>
       <div className="ob-up ob-d7 mt-6 space-y-2">
         {acc.drive.url ? (
@@ -717,7 +717,7 @@ function End({ a, token, video }: { a: Account; token: string; video?: string })
         ) : (
           <span className={`${secondary} opacity-60`}><Spinner /> {acc.login ? 'Preparing your portal…' : 'Setting up your portal…'}</span>
         )}
-        {wa && <a href={wa} target="_blank" rel="noreferrer" className={`${secondary} border-transparent text-stone-500`}>Message us on WhatsApp</a>}
+        {wa && <a href={wa} target="_blank" rel="noreferrer" className={`${secondary} border-transparent text-stone-500`}>Text us</a>}
       </div>
       {(linkErr || (settled && !acc.login)) && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">{linkErr ?? 'Your login is still being set up.'} Sign in with your email at {window.location.host} and the link will be in your inbox.</p>}
       <div className="ob-up ob-d7 mt-6 border-t border-stone-100 pt-4">

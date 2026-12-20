@@ -318,7 +318,7 @@ function Detail({ node, insights, period, link, canSwitch, busy, onFlip, onClose
       const d = byDay.get(i.date) ?? { spend: 0, leads: 0 };
       d.spend += Number(i.spend) || 0; d.leads += Number(i.leads) || 0; byDay.set(i.date, d);
     }
-    return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, d]) => ({ label: new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), value: d.spend, sub: `${d.leads} lead${d.leads === 1 ? '' : 's'}` }));
+    return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, d]) => ({ label: new Date(date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }), value: d.spend, sub: `${d.leads} lead${d.leads === 1 ? '' : 's'}` }));
   }, [insights, node, inD]);
   const cpl = t.leadsMeta > 0 ? t.spend / t.leadsMeta : null;
   const costWon = t.members > 0 ? t.spend / t.members : null;

@@ -15,7 +15,7 @@ export default function MonthByMonth({ months = 6 }: { months?: number }) {
       const from = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const to = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
       const t = tally({ from: from.getTime(), to: to.getTime() }, leads, bookings, members, insights);
-      out.push({ key: `${from.getFullYear()}-${from.getMonth()}`, label: from.toLocaleDateString('en-GB', { month: 'short' }), year: from.getFullYear(), ...t });
+      out.push({ key: `${from.getFullYear()}-${from.getMonth()}`, label: from.toLocaleDateString('en-US', { month: 'short' }), year: from.getFullYear(), ...t });
     }
     return out;
   }, [leads, bookings, members, insights, months]);

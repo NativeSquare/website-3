@@ -132,7 +132,7 @@ function EditService({ plan, inUse, onClose }: { plan: Plan | null; inUse: numbe
         </div>
         <div className="grid grid-cols-2 gap-2">
           <label className="text-xs text-stone-500">
-            {kind === 'membership' ? 'Price per month (£)' : 'Price (£, one-off)'}
+            {kind === 'membership' ? 'Price per month ($)' : 'Price ($, one-off)'}
             <input className={`${input} mt-1`} inputMode="decimal" placeholder="0" value={price} onChange={(e) => setPrice(e.target.value)} required />
           </label>
           {kind === 'intro' && (
