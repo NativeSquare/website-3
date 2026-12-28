@@ -27,7 +27,9 @@ export async function POST(requete: Request) {
 
   const cle = process.env.CAL_API_KEY;
   const utilisateur = process.env.CAL_USERNAME;
-  const evenement = process.env.CAL_EVENT_TYPE_SLUG;
+  /* Le type reserve aux setters (cache chez Cal.com) : 14 jours d'avance, contre 2 jours
+     ouvres pour un prospect qui reserve seul. */
+  const evenement = process.env.CAL_EVENT_TYPE_SLUG_SETTER ?? "discovery-call-setter";
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
   const secret = process.env.MOTEUR_SECRET;
   if (!cle || !utilisateur || !evenement || !convexUrl || !secret) {

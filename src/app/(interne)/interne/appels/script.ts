@@ -42,7 +42,7 @@ export const FROID: Onglet[] = [
         lui: "« I'm busy » · « I don't have time »",
         moi: [
           L(
-            "Yeah I know you're busy and I'm calling you out of the blue, but honestly, that's exactly part of why I am calling you. We literally help you book more jobs with less of your time. So if you tell me you're busy that's music to my ears. The meeting is only 30 minutes and we will show you how you can book more jobs in less time. I'm only proposing it to you because I know it's worth your time. Do you have 30 minutes today or tomorrow?",
+            "Yeah I know you're busy and I'm calling you out of the blue, but honestly, that's exactly part of why I am calling you. We literally help you book more jobs with less of your time. So if you tell me you're busy that's music to my ears. The meeting is only an hour and we will show you how you can book more jobs in less time. I'm only proposing it to you because I know it's worth your time. Do you have an hour today or tomorrow?",
           ),
         ],
         note: "Tu reconnais ce qu'il dit, tu dis pourquoi ça vaut quand même le coup, tu reproposes le rendez-vous. S'il insiste avec une raison : onglet Objections, vague 2.",
@@ -51,7 +51,7 @@ export const FROID: Onglet[] = [
         lui: "« Not interested » · « Not looking »",
         moi: [
           L(
-            "Got it, look, I'm calling you out of the blue here, but I know what we do will help you book more jobs and will help you grow your business so I am sure it's worth 30 minutes of your time. Do you have 30 minutes today or tomorrow to dedicate to growing your business?",
+            "Got it, look, I'm calling you out of the blue here, but I know what we do will help you book more jobs and will help you grow your business so I am sure it's worth an hour of your time. Do you have an hour today or tomorrow to dedicate to growing your business?",
           ),
         ],
         note: "S'il insiste : vague 2.",

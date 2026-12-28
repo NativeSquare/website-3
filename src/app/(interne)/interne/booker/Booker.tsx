@@ -262,7 +262,7 @@ export default function Booker() {
         <div className="bk-creneaux bk2-creneaux">
           {chargement && <p className="bk-vide">Loading times…</p>}
           {!chargement && !erreur && jours.length === 0 && (
-            <p className="bk-vide">No open times in the next ten days.</p>
+            <p className="bk-vide">No open times in the next 14 days.</p>
           )}
           {jours.map(([jour, liste]) => (
             <div key={jour} className="bk-jour">

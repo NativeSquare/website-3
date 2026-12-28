@@ -61,8 +61,8 @@ export default async function ReserverPage({
           <h2>Pick a time for your call 📅</h2>
           <p>
             {lead
-              ? "Choose a slot for your 30-minute video consultation. Your details are already filled in."
-              : "Choose a slot for your 30-minute video consultation, then enter your email to confirm."}
+              ? "Choose a slot for your 1-hour video consultation. Your details are already filled in."
+              : "Choose a slot for your 1-hour video consultation, then enter your email to confirm."}
           </p>
           <CalendrierInline
             source="landing-hvac-form"

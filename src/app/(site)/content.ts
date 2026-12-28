@@ -209,7 +209,7 @@ const en = {
   finalCta: {
     kicker: "Let's talk",
     title: "Find out what the leaks cost you.",
-    sub: "A 30-minute call. We look at how leads reach you today and tell you what we would build first.",
+    sub: "A 1-hour call. We look at how leads reach you today and tell you what we would build first.",
   },
   footer: {
     privacy: "Privacy Policy",
@@ -422,7 +422,7 @@ const fr: Dict = {
   finalCta: {
     kicker: "On en parle",
     title: "Découvrez ce que les fuites vous coûtent.",
-    sub: "Un appel de 30 minutes. On regarde comment les leads arrivent chez vous aujourd'hui et on vous dit ce qu'on construirait en premier.",
+    sub: "Un appel d'une heure. On regarde comment les leads arrivent chez vous aujourd'hui et on vous dit ce qu'on construirait en premier.",
   },
   footer: {
     privacy: "Politique de confidentialité",

@@ -13,17 +13,19 @@ export async function GET(requete: Request) {
 
   const cle = process.env.CAL_API_KEY;
   const utilisateur = process.env.CAL_USERNAME;
-  const evenement = process.env.CAL_EVENT_TYPE_SLUG;
+  /* Le type reserve aux setters (cache chez Cal.com) : 14 jours d'avance, contre 2 jours
+     ouvres pour un prospect qui reserve seul. */
+  const evenement = process.env.CAL_EVENT_TYPE_SLUG_SETTER ?? "discovery-call-setter";
   if (!cle || !utilisateur || !evenement) {
     return NextResponse.json(
-      { erreur: "Setup error: CAL_API_KEY, CAL_USERNAME or CAL_EVENT_TYPE_SLUG is missing." },
+      { erreur: "Setup error: CAL_API_KEY or CAL_USERNAME is missing." },
       { status: 500 },
     );
   }
 
   const url = new URL(requete.url);
   const fuseau = url.searchParams.get("fuseau") ?? "America/New_York";
-  const jours = Number(url.searchParams.get("jours") ?? 10);
+  const jours = Number(url.searchParams.get("jours") ?? 14);
 
   const debut = new Date();
   const fin = new Date(debut.getTime() + jours * 24 * 60 * 60 * 1000);

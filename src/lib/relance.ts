@@ -331,7 +331,7 @@ export function messageRelance(
       texte: [
         `Hey ${prenom},`,
         `Alex here. You left your info to get more HVAC jobs and I don't see a booking yet. Pick a time here: ${lien}`,
-        "We can't get you the leads until we know about your business, and the call is where we learn it. It's 30 minutes on video. If you'd rather not deal with a calendar, reply with a time that works and I'll book it for you.",
+        "We can't get you the leads until we know about your business, and the call is where we learn it. It's an hour on video. If you'd rather not deal with a calendar, reply with a time that works and I'll book it for you.",
         `In the meantime, here's a guide with some hard learned knowledge on how to get more HVAC jobs. It shows 8 ways to get more HVAC jobs, each with a check you can run in 10 minutes in your own shop. At the end, a calculator takes your numbers and shows what you lose in a year: ${guide}`,
         "Talk soon,\nAlex",
       ].join("\n\n"),
