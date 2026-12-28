@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FUSEAUX_US, estFuseauUS, fuseauDepuisZone, heureLa, libelleFuseau } from "../../../../lib/fuseaux-us";
+import { estFuseauUS, fuseauDepuisZone, heureLa, heuresPossibles, libelleFuseau } from "../../../../lib/fuseaux-us";
 import { heure } from "../../../../lib/sequence-messages";
 
 /* La page qu'on ouvre pendant l'appel, en deux etapes :
-   1. choisir le prospect dans la base (recherche) et confirmer son fuseau ;
+   1. choisir le prospect dans la base (recherche) et lui demander l'heure
+      qu'il est chez lui, dont le fuseau se deduit ;
    2. choisir l'heure, affichee dans le fuseau du PROSPECT, puis reserver.
    Le prospect, son e-mail et son numero viennent de la base : rien a retaper. */
 
@@ -76,6 +77,13 @@ export default function Booker() {
   const [email, setEmail] = useState("");
   const [fuseau, setFuseau] = useState("");
   const [devine, setDevine] = useState(false);
+  const [estime, setEstime] = useState("");
+  /* Les heures proposees avancent avec l'horloge. */
+  const [maintenant, setMaintenant] = useState(() => Date.now());
+  useEffect(() => {
+    const horloge = window.setInterval(() => setMaintenant(Date.now()), 5000);
+    return () => window.clearInterval(horloge);
+  }, []);
   const [quoId, setQuoId] = useState("");
 
   /* Etape 2 */
@@ -90,7 +98,11 @@ export default function Booker() {
   useEffect(() => {
     const d = ouvertDepuis();
     if (d.prospect) setProspect(d.prospect);
-    if (d.fuseau) setFuseau(d.fuseau);
+    if (d.fuseau) {
+      setFuseau(d.fuseau);
+      setEstime(d.fuseau);
+      setDevine(true);
+    }
     if (d.quoId) setQuoId(d.quoId);
   }, []);
 
@@ -119,15 +131,17 @@ export default function Booker() {
 
   function choisir(p: Prospect) {
     setProspect(p);
-    const estime = fuseauDepuisZone(p.zone);
-    setFuseau(estime ?? "");
-    setDevine(!!estime);
+    const trouve = fuseauDepuisZone(p.zone) ?? "";
+    setFuseau(trouve);
+    setEstime(trouve);
+    setDevine(!!trouve);
     setErreur("");
   }
 
   function changerDeProspect() {
     setProspect(null);
     setFuseau("");
+    setEstime("");
     setDevine(false);
     setEmail("");
     setCreneau("");
@@ -135,6 +149,8 @@ export default function Booker() {
   }
 
   const emailFinal = prospect?.email ?? email.trim();
+  const heures = heuresPossibles(maintenant, estime);
+  const heureChoisie = heures.find((h) => h.fuseaux.includes(fuseau))?.valeur ?? "";
   const etape1Prete = Boolean(prospect && fuseau && /\S+@\S+\.\S+/.test(emailFinal));
 
   const charger = useCallback(async () => {
@@ -224,7 +240,7 @@ export default function Booker() {
         <div className="bk2-etape">
           <span className="pill">Step 2 of 2</span>
           <button className="bk2-lien" onClick={() => setEtape(1)}>
-            ← Change prospect or time zone
+            ← Change prospect or time
           </button>
         </div>
         <h1>Pick a time for {prospect.prenom}</h1>
@@ -362,22 +378,23 @@ export default function Booker() {
           )}
 
           <label>
-            Confirm prospect timezone
-            <select value={fuseau} onChange={(e) => { setFuseau(e.target.value); setDevine(false); }}>
+            Ask him: « What time is it for you right now? »
+            <select value={heureChoisie} onChange={(e) => { setFuseau(e.target.value); setDevine(false); }}>
               <option value="" disabled>
-                Select his time zone…
+                Select his current time…
               </option>
-              {FUSEAUX_US.map((f) => (
-                <option key={f.valeur} value={f.valeur}>
-                  {f.libelle} ({f.villes})
+              {heures.map((h) => (
+                <option key={h.valeur} value={h.valeur}>
+                  {h.heure}
                 </option>
               ))}
             </select>
           </label>
           {devine && (
-            <p className="bk2-aide">Guessed from his area ({prospect.zone}). Check it with him.</p>
+            <p className="bk2-aide">
+              Pre-selected from his area{prospect.zone ? ` (${prospect.zone})` : ""}. Ask him anyway.
+            </p>
           )}
-          {!devine && !fuseau && <p className="bk2-aide">Ask him, or read it from his ZIP code.</p>}
 
           <button className="btn btn-primary bk-valider" disabled={!etape1Prete} onClick={() => setEtape(2)}>
             Next: pick a time

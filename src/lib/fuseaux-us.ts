@@ -1,7 +1,7 @@
 /**
  * Les fuseaux horaires americains que la page de reservation propose, et une
  * estimation du fuseau d'un prospect d'apres son code postal (ou son Etat).
- * L'estimation sert a pre-remplir « Confirm prospect timezone » : la personne qui
+ * L'estimation sert a pre-selectionner l'heure qu'il est chez lui : la personne qui
  * appelle la confirme ou la corrige. Elle suit le fuseau dominant de chaque Etat,
  * avec les exceptions qui coupent un Etat en deux (Floride de l'ouest, Indiana,
  * Kentucky, Tennessee, Michigan, Texas d'El Paso, Idaho du nord...). Les petites
@@ -37,6 +37,28 @@ export function heureLa(fuseau: string, ts: number = Date.now()): string {
   return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: fuseau }).format(
     new Date(ts),
   );
+}
+
+/* Les heures qu'il peut etre chez un prospect en ce moment : une ligne par heure
+   differente, d'est en ouest. Celui qui appelle demande « What time is it for you
+   right now? » et le fuseau s'en deduit. L'Arizona, qui ne change pas d'heure,
+   partage la sienne avec Denver (hiver) ou Los Angeles (ete) : on retient alors
+   le fuseau estime (`prefere`) s'il est dans la ligne, sinon l'autre. */
+export function heuresPossibles(
+  ts: number,
+  prefere?: string,
+): Array<{ heure: string; valeur: string; fuseaux: string[] }> {
+  const lignes: Array<{ heure: string; fuseaux: string[] }> = [];
+  for (const { valeur } of FUSEAUX_US) {
+    const heure = heureLa(valeur, ts);
+    const ligne = lignes.find((l) => l.heure === heure);
+    if (ligne) ligne.fuseaux.push(valeur);
+    else lignes.push({ heure, fuseaux: [valeur] });
+  }
+  return lignes.map((l) => ({
+    ...l,
+    valeur: l.fuseaux.find((f) => f === prefere) ?? l.fuseaux.find((f) => f !== AZ) ?? l.fuseaux[0],
+  }));
 }
 
 /* Le fuseau dominant de chaque Etat. */
